@@ -140,13 +140,21 @@ flowchart LR
 
 ## 界面预览
 
-公开版只展示用脱敏数据生成的界面图，避免带出真实机关名与内部任务历史：
+以下截图均由 [`scripts/capture_public_preview.py`](scripts/capture_public_preview.py) 从运行中的公开脱敏演示版真实抓取：只使用 `data/gd_demo_public/` 的匿名演示数据与仓库自带的合成测试表单（虚构材料），不含真实机关名与内部任务历史。
 
-| 公开演示 dashboard |
-| --- |
-| ![dashboard](outputs/screenshots_public/01-public-dashboard.png) |
+![登录页](outputs/screenshots_public/01-login.jpg)
 
-数据来源与重生成方式见 `outputs/screenshots_public/README.md`。
+**上传分类工作台**：上传公开演示语料生成的 CSV，真实调用分类接口后的结果。
+
+![上传分类工作台](outputs/screenshots_public/02-workbench.jpg)
+
+| 标签复核（134 条匿名候选样本） | AI 助手（合成材料问答，带原文引用） |
+| --- | --- |
+| ![标签复核](outputs/screenshots_public/03-label-review.jpg) | ![AI 助手](outputs/screenshots_public/04-assistant.jpg) |
+| **模型说明（分类后端、主题判定词与部门规则）** | **复核调度（S1/S2/S3 工时约束与优先级队列）** |
+| ![模型说明](outputs/screenshots_public/05-model.jpg) | ![复核调度](outputs/screenshots_public/06-schedule.jpg) |
+
+截图内容与重生成方式见 `outputs/screenshots_public/README.md`。
 
 ## AI 能力
 
@@ -467,7 +475,7 @@ frontend/public/auth-assets/           门面层（登录/申请/查进度/改�
 configs/                               运行配置（默认指向脱敏演示数据）
 data/gd_demo_public/                   公开脱敏演示数据（非评测集；内部数据未发布）
 outputs/gd_city_governance_public/     用公开演示数据跑出的管道结果与 dashboard
-outputs/screenshots_public/            用脱敏数据生成的界面截图
+outputs/screenshots_public/            用脱敏数据与合成表单从运行界面真实抓取的 6 张截图
 scripts/                               随公开版发布的前端构建与评测辅助脚本
 docs/安装部署说明.md                    环境要求、安装、启停与常见问题
 docs/评测协议.md                        指标定义、数据协议、CI 门禁与新增材料流程
