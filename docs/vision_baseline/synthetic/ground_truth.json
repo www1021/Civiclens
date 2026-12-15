@@ -1,0 +1,2915 @@
+{
+  "dataset_id": "synthetic-gov-forms-v1",
+  "schema_version": "0.1.0",
+  "notice": "Fictional generated content; exact text is reference ground truth for CER/field/table metrics. Perspective pages have geometry_reliable=false (bboxes are pre-rotation). Not a real-data benchmark.",
+  "generator": {
+    "name": "generate_synthetic_gov_docs.py",
+    "version": "2.0.0"
+  },
+  "pages": [
+    {
+      "sample_id": "syn-012",
+      "capture_condition": "clean_scan",
+      "geometry_reliable": true,
+      "width": 1275,
+      "height": 1800,
+      "coordinate_space": "original_pixel",
+      "expected_markers": [
+        "虚构政务材料测试样本",
+        "用途说明",
+        "申请单位",
+        "项目名称",
+        "申报日期",
+        "申请金额",
+        "项目说明",
+        "序号",
+        "事项",
+        "数量",
+        "金额（元）",
+        "附件",
+        "经办人"
+      ],
+      "fields": [
+        "department",
+        "project_name",
+        "date",
+        "amount",
+        "table"
+      ],
+      "business_fields": {
+        "department": "白鹭市综合服务中心",
+        "project_name": "云桥社区便民服务提升项目",
+        "date": "2026年1月1日",
+        "amount": "人民币52,000元",
+        "amount_value": 52000
+      },
+      "blocks": [
+        {
+          "block_id": "b001",
+          "type": "title",
+          "text": "虚构政务材料测试样本",
+          "bbox": [
+            105.0,
+            115.0,
+            586.0,
+            162.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 1,
+          "source": "human"
+        },
+        {
+          "block_id": "b002",
+          "type": "paragraph",
+          "text": "用途说明：本文件为程序生成的合成样本，仅用于内部解析流程测试，不对应真实机构、项目或个人。",
+          "bbox": [
+            105.0,
+            205.0,
+            1170.0,
+            228.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 2,
+          "source": "human"
+        },
+        {
+          "block_id": "b003",
+          "type": "paragraph",
+          "text": "申请单位：白鹭市综合服务中心",
+          "bbox": [
+            105.0,
+            340.0,
+            556.0,
+            374.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 3,
+          "source": "human"
+        },
+        {
+          "block_id": "b004",
+          "type": "paragraph",
+          "text": "项目名称：云桥社区便民服务提升项目",
+          "bbox": [
+            105.0,
+            428.0,
+            643.0,
+            462.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 4,
+          "source": "human"
+        },
+        {
+          "block_id": "b005",
+          "type": "paragraph",
+          "text": "申报日期：2026年1月1日",
+          "bbox": [
+            105.0,
+            516.0,
+            466.0,
+            550.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 5,
+          "source": "human"
+        },
+        {
+          "block_id": "b006",
+          "type": "paragraph",
+          "text": "申请金额：人民币52,000元",
+          "bbox": [
+            105.0,
+            604.0,
+            487.0,
+            639.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 6,
+          "source": "human"
+        },
+        {
+          "block_id": "b007",
+          "type": "paragraph",
+          "text": "项目说明：拟开展公共服务设施维护与资料整理工作。实施单位应按内部流程提交阶段记录、验收说明及归档清单。",
+          "bbox": [
+            105.0,
+            722.0,
+            1170.0,
+            794.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 7,
+          "source": "human"
+        },
+        {
+          "block_id": "b008",
+          "type": "table",
+          "text": "",
+          "bbox": [
+            105.0,
+            856.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 8,
+          "source": "human"
+        },
+        {
+          "block_id": "b009",
+          "type": "table_cell",
+          "text": "序号",
+          "bbox": [
+            105.0,
+            856.0,
+            230.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 9,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b010",
+          "type": "table_cell",
+          "text": "事项",
+          "bbox": [
+            230.0,
+            856.0,
+            710.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 10,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b011",
+          "type": "table_cell",
+          "text": "数量",
+          "bbox": [
+            710.0,
+            856.0,
+            890.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 11,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b012",
+          "type": "table_cell",
+          "text": "金额（元）",
+          "bbox": [
+            890.0,
+            856.0,
+            1170.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 12,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b013",
+          "type": "table_cell",
+          "text": "1",
+          "bbox": [
+            105.0,
+            934.0,
+            230.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 13,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b014",
+          "type": "table_cell",
+          "text": "现场勘查",
+          "bbox": [
+            230.0,
+            934.0,
+            710.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 14,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b015",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            710.0,
+            934.0,
+            890.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 15,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b016",
+          "type": "table_cell",
+          "text": "73,000",
+          "bbox": [
+            890.0,
+            934.0,
+            1170.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 16,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b017",
+          "type": "table_cell",
+          "text": "2",
+          "bbox": [
+            105.0,
+            1012.0,
+            230.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 17,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b018",
+          "type": "table_cell",
+          "text": "质量验收",
+          "bbox": [
+            230.0,
+            1012.0,
+            710.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 18,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b019",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            710.0,
+            1012.0,
+            890.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 19,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b020",
+          "type": "table_cell",
+          "text": "11,000",
+          "bbox": [
+            890.0,
+            1012.0,
+            1170.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 20,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b021",
+          "type": "table_cell",
+          "text": "3",
+          "bbox": [
+            105.0,
+            1090.0,
+            230.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 21,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b022",
+          "type": "table_cell",
+          "text": "方案编制",
+          "bbox": [
+            230.0,
+            1090.0,
+            710.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 22,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b023",
+          "type": "table_cell",
+          "text": "6",
+          "bbox": [
+            710.0,
+            1090.0,
+            890.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 23,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b024",
+          "type": "table_cell",
+          "text": "57,000",
+          "bbox": [
+            890.0,
+            1090.0,
+            1170.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 24,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b025",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            105.0,
+            1168.0,
+            230.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 25,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b026",
+          "type": "table_cell",
+          "text": "设备材料",
+          "bbox": [
+            230.0,
+            1168.0,
+            710.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 26,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b027",
+          "type": "table_cell",
+          "text": "2",
+          "bbox": [
+            710.0,
+            1168.0,
+            890.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 27,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b028",
+          "type": "table_cell",
+          "text": "71,000",
+          "bbox": [
+            890.0,
+            1168.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 28,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b029",
+          "type": "paragraph",
+          "text": "附件：项目实施说明（合成占位内容）",
+          "bbox": [
+            105.0,
+            1312.0,
+            598.0,
+            1341.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 29,
+          "source": "human"
+        },
+        {
+          "block_id": "b030",
+          "type": "paragraph",
+          "text": "经办人：虚构经办人　　联系电话：000-0000-0000",
+          "bbox": [
+            105.0,
+            1391.0,
+            608.0,
+            1414.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 30,
+          "source": "human"
+        },
+        {
+          "block_id": "b031",
+          "type": "footer",
+          "text": "合成样本编号：SYN-20261012　|　场景：clean_scan",
+          "bbox": [
+            105.0,
+            1700.0,
+            641.0,
+            1724.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 31,
+          "source": "human"
+        }
+      ],
+      "table": {
+        "rows": 5,
+        "columns": 4,
+        "header": [
+          "序号",
+          "事项",
+          "数量",
+          "金额（元）"
+        ],
+        "cells": [
+          {
+            "row_index": 0,
+            "column_index": 0,
+            "text": "序号"
+          },
+          {
+            "row_index": 0,
+            "column_index": 1,
+            "text": "事项"
+          },
+          {
+            "row_index": 0,
+            "column_index": 2,
+            "text": "数量"
+          },
+          {
+            "row_index": 0,
+            "column_index": 3,
+            "text": "金额（元）"
+          },
+          {
+            "row_index": 1,
+            "column_index": 0,
+            "text": "1"
+          },
+          {
+            "row_index": 1,
+            "column_index": 1,
+            "text": "现场勘查"
+          },
+          {
+            "row_index": 1,
+            "column_index": 2,
+            "text": "4"
+          },
+          {
+            "row_index": 1,
+            "column_index": 3,
+            "text": "73,000"
+          },
+          {
+            "row_index": 2,
+            "column_index": 0,
+            "text": "2"
+          },
+          {
+            "row_index": 2,
+            "column_index": 1,
+            "text": "质量验收"
+          },
+          {
+            "row_index": 2,
+            "column_index": 2,
+            "text": "4"
+          },
+          {
+            "row_index": 2,
+            "column_index": 3,
+            "text": "11,000"
+          },
+          {
+            "row_index": 3,
+            "column_index": 0,
+            "text": "3"
+          },
+          {
+            "row_index": 3,
+            "column_index": 1,
+            "text": "方案编制"
+          },
+          {
+            "row_index": 3,
+            "column_index": 2,
+            "text": "6"
+          },
+          {
+            "row_index": 3,
+            "column_index": 3,
+            "text": "57,000"
+          },
+          {
+            "row_index": 4,
+            "column_index": 0,
+            "text": "4"
+          },
+          {
+            "row_index": 4,
+            "column_index": 1,
+            "text": "设备材料"
+          },
+          {
+            "row_index": 4,
+            "column_index": 2,
+            "text": "2"
+          },
+          {
+            "row_index": 4,
+            "column_index": 3,
+            "text": "71,000"
+          }
+        ]
+      },
+      "image_file": "synthetic_gov_form_001.png"
+    },
+    {
+      "sample_id": "syn-013",
+      "capture_condition": "perspective",
+      "geometry_reliable": false,
+      "width": 1275,
+      "height": 1800,
+      "coordinate_space": "original_pixel",
+      "expected_markers": [
+        "虚构政务材料测试样本",
+        "用途说明",
+        "申请单位",
+        "项目名称",
+        "申报日期",
+        "申请金额",
+        "项目说明",
+        "序号",
+        "事项",
+        "数量",
+        "金额（元）",
+        "附件",
+        "经办人"
+      ],
+      "fields": [
+        "department",
+        "project_name",
+        "date",
+        "amount",
+        "table"
+      ],
+      "business_fields": {
+        "department": "白鹭市综合服务中心",
+        "project_name": "星河路公共照明更新工程",
+        "date": "2026年10月23日",
+        "amount": "人民币343,500元",
+        "amount_value": 343500
+      },
+      "blocks": [
+        {
+          "block_id": "b001",
+          "type": "title",
+          "text": "虚构政务材料测试样本",
+          "bbox": [
+            105.0,
+            115.0,
+            586.0,
+            162.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 1,
+          "source": "human"
+        },
+        {
+          "block_id": "b002",
+          "type": "paragraph",
+          "text": "用途说明：本文件为程序生成的合成样本，仅用于内部解析流程测试，不对应真实机构、项目或个人。",
+          "bbox": [
+            105.0,
+            205.0,
+            1170.0,
+            228.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 2,
+          "source": "human"
+        },
+        {
+          "block_id": "b003",
+          "type": "paragraph",
+          "text": "申请单位：白鹭市综合服务中心",
+          "bbox": [
+            105.0,
+            340.0,
+            556.0,
+            374.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 3,
+          "source": "human"
+        },
+        {
+          "block_id": "b004",
+          "type": "paragraph",
+          "text": "项目名称：星河路公共照明更新工程",
+          "bbox": [
+            105.0,
+            428.0,
+            614.0,
+            463.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 4,
+          "source": "human"
+        },
+        {
+          "block_id": "b005",
+          "type": "paragraph",
+          "text": "申报日期：2026年10月23日",
+          "bbox": [
+            105.0,
+            516.0,
+            494.0,
+            550.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 5,
+          "source": "human"
+        },
+        {
+          "block_id": "b006",
+          "type": "paragraph",
+          "text": "申请金额：人民币343,500元",
+          "bbox": [
+            105.0,
+            604.0,
+            501.0,
+            639.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 6,
+          "source": "human"
+        },
+        {
+          "block_id": "b007",
+          "type": "paragraph",
+          "text": "项目说明：拟开展公共服务设施维护与资料整理工作。实施单位应按内部流程提交阶段记录、验收说明及归档清单。",
+          "bbox": [
+            105.0,
+            722.0,
+            1170.0,
+            794.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 7,
+          "source": "human"
+        },
+        {
+          "block_id": "b008",
+          "type": "table",
+          "text": "",
+          "bbox": [
+            105.0,
+            856.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 8,
+          "source": "human"
+        },
+        {
+          "block_id": "b009",
+          "type": "table_cell",
+          "text": "序号",
+          "bbox": [
+            105.0,
+            856.0,
+            230.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 9,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b010",
+          "type": "table_cell",
+          "text": "事项",
+          "bbox": [
+            230.0,
+            856.0,
+            710.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 10,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b011",
+          "type": "table_cell",
+          "text": "数量",
+          "bbox": [
+            710.0,
+            856.0,
+            890.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 11,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b012",
+          "type": "table_cell",
+          "text": "金额（元）",
+          "bbox": [
+            890.0,
+            856.0,
+            1170.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 12,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b013",
+          "type": "table_cell",
+          "text": "1",
+          "bbox": [
+            105.0,
+            934.0,
+            230.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 13,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b014",
+          "type": "table_cell",
+          "text": "方案编制",
+          "bbox": [
+            230.0,
+            934.0,
+            710.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 14,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b015",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            710.0,
+            934.0,
+            890.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 15,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b016",
+          "type": "table_cell",
+          "text": "77,000",
+          "bbox": [
+            890.0,
+            934.0,
+            1170.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 16,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b017",
+          "type": "table_cell",
+          "text": "2",
+          "bbox": [
+            105.0,
+            1012.0,
+            230.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 17,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b018",
+          "type": "table_cell",
+          "text": "质量验收",
+          "bbox": [
+            230.0,
+            1012.0,
+            710.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 18,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b019",
+          "type": "table_cell",
+          "text": "2",
+          "bbox": [
+            710.0,
+            1012.0,
+            890.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 19,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b020",
+          "type": "table_cell",
+          "text": "4,000",
+          "bbox": [
+            890.0,
+            1012.0,
+            1170.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 20,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b021",
+          "type": "table_cell",
+          "text": "3",
+          "bbox": [
+            105.0,
+            1090.0,
+            230.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 21,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b022",
+          "type": "table_cell",
+          "text": "设备材料",
+          "bbox": [
+            230.0,
+            1090.0,
+            710.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 22,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b023",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            710.0,
+            1090.0,
+            890.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 23,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b024",
+          "type": "table_cell",
+          "text": "75,000",
+          "bbox": [
+            890.0,
+            1090.0,
+            1170.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 24,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b025",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            105.0,
+            1168.0,
+            230.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 25,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b026",
+          "type": "table_cell",
+          "text": "资料归档",
+          "bbox": [
+            230.0,
+            1168.0,
+            710.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 26,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b027",
+          "type": "table_cell",
+          "text": "2",
+          "bbox": [
+            710.0,
+            1168.0,
+            890.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 27,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b028",
+          "type": "table_cell",
+          "text": "33,000",
+          "bbox": [
+            890.0,
+            1168.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 28,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b029",
+          "type": "paragraph",
+          "text": "附件：项目实施说明（合成占位内容）",
+          "bbox": [
+            105.0,
+            1312.0,
+            598.0,
+            1341.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 29,
+          "source": "human"
+        },
+        {
+          "block_id": "b030",
+          "type": "paragraph",
+          "text": "经办人：虚构经办人　　联系电话：000-0000-0000",
+          "bbox": [
+            105.0,
+            1391.0,
+            608.0,
+            1414.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 30,
+          "source": "human"
+        },
+        {
+          "block_id": "b031",
+          "type": "footer",
+          "text": "合成样本编号：SYN-20261013　|　场景：perspective",
+          "bbox": [
+            105.0,
+            1700.0,
+            642.0,
+            1724.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 31,
+          "source": "human"
+        }
+      ],
+      "table": {
+        "rows": 5,
+        "columns": 4,
+        "header": [
+          "序号",
+          "事项",
+          "数量",
+          "金额（元）"
+        ],
+        "cells": [
+          {
+            "row_index": 0,
+            "column_index": 0,
+            "text": "序号"
+          },
+          {
+            "row_index": 0,
+            "column_index": 1,
+            "text": "事项"
+          },
+          {
+            "row_index": 0,
+            "column_index": 2,
+            "text": "数量"
+          },
+          {
+            "row_index": 0,
+            "column_index": 3,
+            "text": "金额（元）"
+          },
+          {
+            "row_index": 1,
+            "column_index": 0,
+            "text": "1"
+          },
+          {
+            "row_index": 1,
+            "column_index": 1,
+            "text": "方案编制"
+          },
+          {
+            "row_index": 1,
+            "column_index": 2,
+            "text": "4"
+          },
+          {
+            "row_index": 1,
+            "column_index": 3,
+            "text": "77,000"
+          },
+          {
+            "row_index": 2,
+            "column_index": 0,
+            "text": "2"
+          },
+          {
+            "row_index": 2,
+            "column_index": 1,
+            "text": "质量验收"
+          },
+          {
+            "row_index": 2,
+            "column_index": 2,
+            "text": "2"
+          },
+          {
+            "row_index": 2,
+            "column_index": 3,
+            "text": "4,000"
+          },
+          {
+            "row_index": 3,
+            "column_index": 0,
+            "text": "3"
+          },
+          {
+            "row_index": 3,
+            "column_index": 1,
+            "text": "设备材料"
+          },
+          {
+            "row_index": 3,
+            "column_index": 2,
+            "text": "4"
+          },
+          {
+            "row_index": 3,
+            "column_index": 3,
+            "text": "75,000"
+          },
+          {
+            "row_index": 4,
+            "column_index": 0,
+            "text": "4"
+          },
+          {
+            "row_index": 4,
+            "column_index": 1,
+            "text": "资料归档"
+          },
+          {
+            "row_index": 4,
+            "column_index": 2,
+            "text": "2"
+          },
+          {
+            "row_index": 4,
+            "column_index": 3,
+            "text": "33,000"
+          }
+        ]
+      },
+      "image_file": "synthetic_gov_form_002.png"
+    },
+    {
+      "sample_id": "syn-014",
+      "capture_condition": "low_light",
+      "geometry_reliable": true,
+      "width": 1275,
+      "height": 1800,
+      "coordinate_space": "original_pixel",
+      "expected_markers": [
+        "虚构政务材料测试样本",
+        "用途说明",
+        "申请单位",
+        "项目名称",
+        "申报日期",
+        "申请金额",
+        "项目说明",
+        "序号",
+        "事项",
+        "数量",
+        "金额（元）",
+        "附件",
+        "经办人"
+      ],
+      "fields": [
+        "department",
+        "project_name",
+        "date",
+        "amount",
+        "table"
+      ],
+      "business_fields": {
+        "department": "青禾市公共事务局",
+        "project_name": "星河路公共照明更新工程",
+        "date": "2026年8月19日",
+        "amount": "人民币528,500元",
+        "amount_value": 528500
+      },
+      "blocks": [
+        {
+          "block_id": "b001",
+          "type": "title",
+          "text": "虚构政务材料测试样本",
+          "bbox": [
+            105.0,
+            115.0,
+            586.0,
+            162.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 1,
+          "source": "human"
+        },
+        {
+          "block_id": "b002",
+          "type": "paragraph",
+          "text": "用途说明：本文件为程序生成的合成样本，仅用于内部解析流程测试，不对应真实机构、项目或个人。",
+          "bbox": [
+            105.0,
+            205.0,
+            1170.0,
+            228.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 2,
+          "source": "human"
+        },
+        {
+          "block_id": "b003",
+          "type": "paragraph",
+          "text": "申请单位：青禾市公共事务局",
+          "bbox": [
+            105.0,
+            340.0,
+            527.0,
+            374.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 3,
+          "source": "human"
+        },
+        {
+          "block_id": "b004",
+          "type": "paragraph",
+          "text": "项目名称：星河路公共照明更新工程",
+          "bbox": [
+            105.0,
+            428.0,
+            614.0,
+            463.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 4,
+          "source": "human"
+        },
+        {
+          "block_id": "b005",
+          "type": "paragraph",
+          "text": "申报日期：2026年8月19日",
+          "bbox": [
+            105.0,
+            516.0,
+            480.0,
+            550.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 5,
+          "source": "human"
+        },
+        {
+          "block_id": "b006",
+          "type": "paragraph",
+          "text": "申请金额：人民币528,500元",
+          "bbox": [
+            105.0,
+            604.0,
+            501.0,
+            639.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 6,
+          "source": "human"
+        },
+        {
+          "block_id": "b007",
+          "type": "paragraph",
+          "text": "项目说明：拟开展公共服务设施维护与资料整理工作。实施单位应按内部流程提交阶段记录、验收说明及归档清单。",
+          "bbox": [
+            105.0,
+            722.0,
+            1170.0,
+            794.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 7,
+          "source": "human"
+        },
+        {
+          "block_id": "b008",
+          "type": "table",
+          "text": "",
+          "bbox": [
+            105.0,
+            856.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 8,
+          "source": "human"
+        },
+        {
+          "block_id": "b009",
+          "type": "table_cell",
+          "text": "序号",
+          "bbox": [
+            105.0,
+            856.0,
+            230.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 9,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b010",
+          "type": "table_cell",
+          "text": "事项",
+          "bbox": [
+            230.0,
+            856.0,
+            710.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 10,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b011",
+          "type": "table_cell",
+          "text": "数量",
+          "bbox": [
+            710.0,
+            856.0,
+            890.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 11,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b012",
+          "type": "table_cell",
+          "text": "金额（元）",
+          "bbox": [
+            890.0,
+            856.0,
+            1170.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 12,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b013",
+          "type": "table_cell",
+          "text": "1",
+          "bbox": [
+            105.0,
+            934.0,
+            230.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 13,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b014",
+          "type": "table_cell",
+          "text": "设备材料",
+          "bbox": [
+            230.0,
+            934.0,
+            710.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 14,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b015",
+          "type": "table_cell",
+          "text": "3",
+          "bbox": [
+            710.0,
+            934.0,
+            890.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 15,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b016",
+          "type": "table_cell",
+          "text": "71,000",
+          "bbox": [
+            890.0,
+            934.0,
+            1170.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 16,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b017",
+          "type": "table_cell",
+          "text": "2",
+          "bbox": [
+            105.0,
+            1012.0,
+            230.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 17,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b018",
+          "type": "table_cell",
+          "text": "资料归档",
+          "bbox": [
+            230.0,
+            1012.0,
+            710.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 18,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b019",
+          "type": "table_cell",
+          "text": "7",
+          "bbox": [
+            710.0,
+            1012.0,
+            890.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 19,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b020",
+          "type": "table_cell",
+          "text": "41,000",
+          "bbox": [
+            890.0,
+            1012.0,
+            1170.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 20,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b021",
+          "type": "table_cell",
+          "text": "3",
+          "bbox": [
+            105.0,
+            1090.0,
+            230.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 21,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b022",
+          "type": "table_cell",
+          "text": "质量验收",
+          "bbox": [
+            230.0,
+            1090.0,
+            710.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 22,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b023",
+          "type": "table_cell",
+          "text": "8",
+          "bbox": [
+            710.0,
+            1090.0,
+            890.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 23,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b024",
+          "type": "table_cell",
+          "text": "57,000",
+          "bbox": [
+            890.0,
+            1090.0,
+            1170.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 24,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b025",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            105.0,
+            1168.0,
+            230.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 25,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b026",
+          "type": "table_cell",
+          "text": "现场勘查",
+          "bbox": [
+            230.0,
+            1168.0,
+            710.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 26,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b027",
+          "type": "table_cell",
+          "text": "5",
+          "bbox": [
+            710.0,
+            1168.0,
+            890.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 27,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b028",
+          "type": "table_cell",
+          "text": "32,000",
+          "bbox": [
+            890.0,
+            1168.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 28,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b029",
+          "type": "paragraph",
+          "text": "附件：项目实施说明（合成占位内容）",
+          "bbox": [
+            105.0,
+            1312.0,
+            598.0,
+            1341.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 29,
+          "source": "human"
+        },
+        {
+          "block_id": "b030",
+          "type": "paragraph",
+          "text": "经办人：虚构经办人　　联系电话：000-0000-0000",
+          "bbox": [
+            105.0,
+            1391.0,
+            608.0,
+            1414.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 30,
+          "source": "human"
+        },
+        {
+          "block_id": "b031",
+          "type": "footer",
+          "text": "合成样本编号：SYN-20261014　|　场景：low_light",
+          "bbox": [
+            105.0,
+            1700.0,
+            624.0,
+            1724.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 31,
+          "source": "human"
+        }
+      ],
+      "table": {
+        "rows": 5,
+        "columns": 4,
+        "header": [
+          "序号",
+          "事项",
+          "数量",
+          "金额（元）"
+        ],
+        "cells": [
+          {
+            "row_index": 0,
+            "column_index": 0,
+            "text": "序号"
+          },
+          {
+            "row_index": 0,
+            "column_index": 1,
+            "text": "事项"
+          },
+          {
+            "row_index": 0,
+            "column_index": 2,
+            "text": "数量"
+          },
+          {
+            "row_index": 0,
+            "column_index": 3,
+            "text": "金额（元）"
+          },
+          {
+            "row_index": 1,
+            "column_index": 0,
+            "text": "1"
+          },
+          {
+            "row_index": 1,
+            "column_index": 1,
+            "text": "设备材料"
+          },
+          {
+            "row_index": 1,
+            "column_index": 2,
+            "text": "3"
+          },
+          {
+            "row_index": 1,
+            "column_index": 3,
+            "text": "71,000"
+          },
+          {
+            "row_index": 2,
+            "column_index": 0,
+            "text": "2"
+          },
+          {
+            "row_index": 2,
+            "column_index": 1,
+            "text": "资料归档"
+          },
+          {
+            "row_index": 2,
+            "column_index": 2,
+            "text": "7"
+          },
+          {
+            "row_index": 2,
+            "column_index": 3,
+            "text": "41,000"
+          },
+          {
+            "row_index": 3,
+            "column_index": 0,
+            "text": "3"
+          },
+          {
+            "row_index": 3,
+            "column_index": 1,
+            "text": "质量验收"
+          },
+          {
+            "row_index": 3,
+            "column_index": 2,
+            "text": "8"
+          },
+          {
+            "row_index": 3,
+            "column_index": 3,
+            "text": "57,000"
+          },
+          {
+            "row_index": 4,
+            "column_index": 0,
+            "text": "4"
+          },
+          {
+            "row_index": 4,
+            "column_index": 1,
+            "text": "现场勘查"
+          },
+          {
+            "row_index": 4,
+            "column_index": 2,
+            "text": "5"
+          },
+          {
+            "row_index": 4,
+            "column_index": 3,
+            "text": "32,000"
+          }
+        ]
+      },
+      "image_file": "synthetic_gov_form_003.png"
+    },
+    {
+      "sample_id": "syn-015",
+      "capture_condition": "soft_blur",
+      "geometry_reliable": true,
+      "width": 1275,
+      "height": 1800,
+      "coordinate_space": "original_pixel",
+      "expected_markers": [
+        "虚构政务材料测试样本",
+        "用途说明",
+        "申请单位",
+        "项目名称",
+        "申报日期",
+        "申请金额",
+        "项目说明",
+        "序号",
+        "事项",
+        "数量",
+        "金额（元）",
+        "附件",
+        "经办人"
+      ],
+      "fields": [
+        "department",
+        "project_name",
+        "date",
+        "amount",
+        "table"
+      ],
+      "business_fields": {
+        "department": "青禾市公共事务局",
+        "project_name": "星河路公共照明更新工程",
+        "date": "2026年8月16日",
+        "amount": "人民币18,000元",
+        "amount_value": 18000
+      },
+      "blocks": [
+        {
+          "block_id": "b001",
+          "type": "title",
+          "text": "虚构政务材料测试样本",
+          "bbox": [
+            105.0,
+            115.0,
+            586.0,
+            162.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 1,
+          "source": "human"
+        },
+        {
+          "block_id": "b002",
+          "type": "paragraph",
+          "text": "用途说明：本文件为程序生成的合成样本，仅用于内部解析流程测试，不对应真实机构、项目或个人。",
+          "bbox": [
+            105.0,
+            205.0,
+            1170.0,
+            228.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 2,
+          "source": "human"
+        },
+        {
+          "block_id": "b003",
+          "type": "paragraph",
+          "text": "申请单位：青禾市公共事务局",
+          "bbox": [
+            105.0,
+            340.0,
+            527.0,
+            374.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 3,
+          "source": "human"
+        },
+        {
+          "block_id": "b004",
+          "type": "paragraph",
+          "text": "项目名称：星河路公共照明更新工程",
+          "bbox": [
+            105.0,
+            428.0,
+            614.0,
+            463.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 4,
+          "source": "human"
+        },
+        {
+          "block_id": "b005",
+          "type": "paragraph",
+          "text": "申报日期：2026年8月16日",
+          "bbox": [
+            105.0,
+            516.0,
+            480.0,
+            550.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 5,
+          "source": "human"
+        },
+        {
+          "block_id": "b006",
+          "type": "paragraph",
+          "text": "申请金额：人民币18,000元",
+          "bbox": [
+            105.0,
+            604.0,
+            487.0,
+            639.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 6,
+          "source": "human"
+        },
+        {
+          "block_id": "b007",
+          "type": "paragraph",
+          "text": "项目说明：拟开展公共服务设施维护与资料整理工作。实施单位应按内部流程提交阶段记录、验收说明及归档清单。",
+          "bbox": [
+            105.0,
+            722.0,
+            1170.0,
+            794.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 7,
+          "source": "human"
+        },
+        {
+          "block_id": "b008",
+          "type": "table",
+          "text": "",
+          "bbox": [
+            105.0,
+            856.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 8,
+          "source": "human"
+        },
+        {
+          "block_id": "b009",
+          "type": "table_cell",
+          "text": "序号",
+          "bbox": [
+            105.0,
+            856.0,
+            230.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 9,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b010",
+          "type": "table_cell",
+          "text": "事项",
+          "bbox": [
+            230.0,
+            856.0,
+            710.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 10,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b011",
+          "type": "table_cell",
+          "text": "数量",
+          "bbox": [
+            710.0,
+            856.0,
+            890.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 11,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b012",
+          "type": "table_cell",
+          "text": "金额（元）",
+          "bbox": [
+            890.0,
+            856.0,
+            1170.0,
+            934.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 12,
+          "source": "human",
+          "table": {
+            "row_index": 0,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b013",
+          "type": "table_cell",
+          "text": "1",
+          "bbox": [
+            105.0,
+            934.0,
+            230.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 13,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b014",
+          "type": "table_cell",
+          "text": "方案编制",
+          "bbox": [
+            230.0,
+            934.0,
+            710.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 14,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b015",
+          "type": "table_cell",
+          "text": "7",
+          "bbox": [
+            710.0,
+            934.0,
+            890.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 15,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b016",
+          "type": "table_cell",
+          "text": "75,000",
+          "bbox": [
+            890.0,
+            934.0,
+            1170.0,
+            1012.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 16,
+          "source": "human",
+          "table": {
+            "row_index": 1,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b017",
+          "type": "table_cell",
+          "text": "2",
+          "bbox": [
+            105.0,
+            1012.0,
+            230.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 17,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b018",
+          "type": "table_cell",
+          "text": "现场勘查",
+          "bbox": [
+            230.0,
+            1012.0,
+            710.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 18,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b019",
+          "type": "table_cell",
+          "text": "7",
+          "bbox": [
+            710.0,
+            1012.0,
+            890.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 19,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b020",
+          "type": "table_cell",
+          "text": "31,000",
+          "bbox": [
+            890.0,
+            1012.0,
+            1170.0,
+            1090.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 20,
+          "source": "human",
+          "table": {
+            "row_index": 2,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b021",
+          "type": "table_cell",
+          "text": "3",
+          "bbox": [
+            105.0,
+            1090.0,
+            230.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 21,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b022",
+          "type": "table_cell",
+          "text": "设备材料",
+          "bbox": [
+            230.0,
+            1090.0,
+            710.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 22,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b023",
+          "type": "table_cell",
+          "text": "8",
+          "bbox": [
+            710.0,
+            1090.0,
+            890.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 23,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b024",
+          "type": "table_cell",
+          "text": "89,000",
+          "bbox": [
+            890.0,
+            1090.0,
+            1170.0,
+            1168.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 24,
+          "source": "human",
+          "table": {
+            "row_index": 3,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b025",
+          "type": "table_cell",
+          "text": "4",
+          "bbox": [
+            105.0,
+            1168.0,
+            230.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 25,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 0,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b026",
+          "type": "table_cell",
+          "text": "质量验收",
+          "bbox": [
+            230.0,
+            1168.0,
+            710.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 26,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 1,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b027",
+          "type": "table_cell",
+          "text": "1",
+          "bbox": [
+            710.0,
+            1168.0,
+            890.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 27,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 2,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b028",
+          "type": "table_cell",
+          "text": "31,000",
+          "bbox": [
+            890.0,
+            1168.0,
+            1170.0,
+            1246.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 28,
+          "source": "human",
+          "table": {
+            "row_index": 4,
+            "column_index": 3,
+            "row_span": 1,
+            "column_span": 1
+          },
+          "parent_id": "b008"
+        },
+        {
+          "block_id": "b029",
+          "type": "paragraph",
+          "text": "附件：项目实施说明（合成占位内容）",
+          "bbox": [
+            105.0,
+            1312.0,
+            598.0,
+            1341.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 29,
+          "source": "human"
+        },
+        {
+          "block_id": "b030",
+          "type": "paragraph",
+          "text": "经办人：虚构经办人　　联系电话：000-0000-0000",
+          "bbox": [
+            105.0,
+            1391.0,
+            608.0,
+            1414.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 30,
+          "source": "human"
+        },
+        {
+          "block_id": "b031",
+          "type": "footer",
+          "text": "合成样本编号：SYN-20261015　|　场景：soft_blur",
+          "bbox": [
+            105.0,
+            1700.0,
+            624.0,
+            1724.0
+          ],
+          "confidence": 1.0,
+          "reading_order": 31,
+          "source": "human"
+        }
+      ],
+      "table": {
+        "rows": 5,
+        "columns": 4,
+        "header": [
+          "序号",
+          "事项",
+          "数量",
+          "金额（元）"
+        ],
+        "cells": [
+          {
+            "row_index": 0,
+            "column_index": 0,
+            "text": "序号"
+          },
+          {
+            "row_index": 0,
+            "column_index": 1,
+            "text": "事项"
+          },
+          {
+            "row_index": 0,
+            "column_index": 2,
+            "text": "数量"
+          },
+          {
+            "row_index": 0,
+            "column_index": 3,
+            "text": "金额（元）"
+          },
+          {
+            "row_index": 1,
+            "column_index": 0,
+            "text": "1"
+          },
+          {
+            "row_index": 1,
+            "column_index": 1,
+            "text": "方案编制"
+          },
+          {
+            "row_index": 1,
+            "column_index": 2,
+            "text": "7"
+          },
+          {
+            "row_index": 1,
+            "column_index": 3,
+            "text": "75,000"
+          },
+          {
+            "row_index": 2,
+            "column_index": 0,
+            "text": "2"
+          },
+          {
+            "row_index": 2,
+            "column_index": 1,
+            "text": "现场勘查"
+          },
+          {
+            "row_index": 2,
+            "column_index": 2,
+            "text": "7"
+          },
+          {
+            "row_index": 2,
+            "column_index": 3,
+            "text": "31,000"
+          },
+          {
+            "row_index": 3,
+            "column_index": 0,
+            "text": "3"
+          },
+          {
+            "row_index": 3,
+            "column_index": 1,
+            "text": "设备材料"
+          },
+          {
+            "row_index": 3,
+            "column_index": 2,
+            "text": "8"
+          },
+          {
+            "row_index": 3,
+            "column_index": 3,
+            "text": "89,000"
+          },
+          {
+            "row_index": 4,
+            "column_index": 0,
+            "text": "4"
+          },
+          {
+            "row_index": 4,
+            "column_index": 1,
+            "text": "质量验收"
+          },
+          {
+            "row_index": 4,
+            "column_index": 2,
+            "text": "1"
+          },
+          {
+            "row_index": 4,
+            "column_index": 3,
+            "text": "31,000"
+          }
+        ]
+      },
+      "image_file": "synthetic_gov_form_004.png"
+    }
+  ]
+}

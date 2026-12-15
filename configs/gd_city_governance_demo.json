@@ -1,0 +1,39 @@
+{
+  "project_name": "城市治理材料智能审查与复核平台",
+  "recommended_track": "适用场景：政务材料审查、工程建设项目管理、公共服务材料流转",
+  "backup_track": "数据来源：匿名样本数据集（后续可接入真实业务数据）",
+  "history_sources": [
+    "data/gd_demo_public/数据集3：后续流入的匿名原始文件数据.xlsx"
+  ],
+  "incremental_sources": [
+    "data/gd_demo_public/数据集3：后续流入的匿名原始文件数据.xlsx"
+  ],
+  "resource_rules_path": "data/gd_demo_public/数据集4：业务规则与资源约束表.xlsx",
+  "labeled_samples_path": "data/gd_demo_public/gold_labeled_samples.xlsx",
+  "supervised_registry_dir": "artifacts/model_registry",
+  "output_dir": "outputs/gd_city_governance_public",
+  "model_backend": "auto",
+  "tokenizer_backend": "auto",
+  "topic_count": 6,
+  "max_features": 900,
+  "svd_components": 80,
+  "approval_requirement_profiles": {
+    "工程建设审批材料包": {
+      "name": "工程建设审批材料包",
+      "required_items": [
+        {"name": "申请表", "keywords": ["申请表", "申报表", "审批表"]},
+        {"name": "主体证明", "keywords": ["营业执照", "身份证", "法人", "主体证明"]},
+        {"name": "项目基本信息", "keywords": ["项目名称", "建设单位", "项目地址", "工程名称"]},
+        {"name": "土地或规划材料", "keywords": ["土地", "规划", "用地", "选址", "许可证"]},
+        {"name": "施工或设计材料", "keywords": ["施工", "设计", "图纸", "合同", "监理"]},
+        {"name": "资金或造价材料", "keywords": ["资金", "预算", "造价", "合同金额", "万元"]},
+        {"name": "时间节点材料", "keywords": ["开工", "竣工", "截止", "工期", "日期"]},
+        {"name": "承诺书或证明文件", "keywords": ["承诺书", "证明", "说明", "函"]}
+      ]
+    }
+  },
+  "demo_split_if_same_source": true,
+  "demo_history_rows": 800,
+  "demo_incremental_rows": 1200,
+  "random_state": 42
+}

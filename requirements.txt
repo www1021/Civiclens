@@ -1,0 +1,32 @@
+pandas==3.0.5
+numpy==2.5.2
+openpyxl==3.1.5
+jieba==0.42.1
+scikit-learn==1.9.0
+scipy==1.18.1
+joblib==1.6.0
+fastapi==0.141.1
+uvicorn==0.52.4
+python-multipart==0.0.32
+pdfplumber==0.11.10
+pypdf==6.16.2
+python-docx==1.2.0
+pillow==12.3.0
+PyJWT==2.13.0
+httpx==0.28.1
+pytesseract>=0.3; platform_system != "Darwin"
+# 图像预处理（P1）：OpenCV headless 纯 CPU，无 GUI/ffmpeg，轻量（~37MB）。
+# 与 PaddleOCR/onnxruntime 等深度学习重依赖不同，装进主环境；缺失时预处理层优雅降级。
+opencv-python-headless==4.11.0.86
+# PDF 页面渲染（pdf_parse 主流程 + pdf_render 后台任务）：pypdfium2 内置 pdfium 二进制，轻量纯 CPU。
+pypdfium2==5.13.0
+# OCR（P2 接入主流程）：RapidOCR（onnxruntime 后端）为可选依赖，轻量推理。
+# 缺失时 ocr 模块优雅降级（ocr_available()=False）。PaddleOCR 等重依赖仍锁 .venv-vision。
+onnxruntime==1.31.0
+rapidocr==3.10.0
+# 可搜索 PDF 导出（P3 第 5 条）：reportlab 纯 Python，用内置 CID 中文字体（STSong-Light），无需外部字体文件。
+reportlab==5.0.1
+# 材料审查 Agent（LangGraph + tool calling）：可选依赖，缺失时 /api/agent/status 报 ready=false，
+# 确定性路由与 RAG 主链路不受影响。模型走 OpenAI 兼容端点（默认本机 Ollama）。
+langgraph==1.2.17
+langchain-openai==1.7.2

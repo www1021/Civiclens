@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>城市治理材料智能审查与复核平台</title>
+<style>
+  :root { --ink: #1c1c1e; --muted: #6b7280; --line: #d9dce1; --accent: #0b5cad; --paper: #ffffff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 48px; background: #f3f4f6; color: var(--ink);
+         font: 14px/1.6 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; background: var(--paper); padding: 36px 44px 40px;
+         box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h1 { font-size: 27px; line-height: 1.25; margin: 0 0 6px; letter-spacing: .3px; }
+  h1 + p { color: var(--muted); font-size: 16px; margin-top: 0; }
+  h2 { font-size: 18px; margin: 24px 0 10px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 15px; margin: 16px 0 6px; }
+  p { margin: 6px 0; }
+  strong { color: var(--accent); }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .9em;
+         background: #f1f3f5; padding: 1px 4px; border-radius: 4px; }
+  pre { background: #f8f9fa; border: 1px solid var(--line); border-radius: 6px;
+        padding: 10px 12px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 12.5px; }
+  th, td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top;
+           white-space: normal; overflow-wrap: anywhere; }
+  th { background: #f1f4f8; text-align: left; font-weight: 600; }
+  th:first-child, td:first-child { white-space: nowrap; }
+  blockquote { margin: 10px 0; padding: 7px 12px; border-left: 3px solid var(--accent);
+               background: #f6f9fd; color: #374151; }
+  ul, ol { margin: 6px 0; padding-left: 20px; }
+  li { margin: 3px 0; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 20px 0; }
+  .mermaid { background: #fbfcfd; text-align: center; overflow-x: auto; }
+  .arch-fallback { display: none; }
+  .arch-row { display: flex; gap: 10px; align-items: baseline; border: 1px solid var(--line);
+              border-radius: 6px; padding: 4px 10px; margin: 0 0 4px; background: #fbfcfd; }
+  .arch-row b { flex: 0 0 76px; color: var(--accent); }
+  .arch-row span { color: #374151; }
+  .arch-side { margin-top: 6px; font-size: .92em; color: var(--muted); }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 8.8pt; line-height: 1.38; }
+    main { max-width: none; box-shadow: none; padding: 0; }
+    h1 { font-size: 17pt; }
+    h2 { font-size: 11.5pt; margin: 11px 0 6px; break-after: avoid; }
+    h3 { font-size: 10pt; }
+    table { font-size: 7.9pt; margin: 5px 0 9px; }
+    th, td { padding: 2.5px 4px; }
+    table, pre, blockquote { break-inside: avoid; }
+    .mermaid { display: none; }
+    .arch-fallback { display: block; break-inside: avoid; }
+    .arch-row { padding: 2.5px 7px; margin-bottom: 2.5px; }
+    .arch-row b { flex-basis: 58px; }
+    .arch-side { font-size: 8pt; }
+    a { color: var(--ink); border: none; }
+  }
+  @page { size: A4; margin: 9mm; }
+</style>
+</head>
+<body>
+<main>
+<h1>城市治理材料智能审查与复核平台</h1>
+<p><strong>主线：不做全自动，做可解释的自动化边界。</strong></p>
+<p>把「每份材料都要人从头读」变成「系统先分流，人只看可疑件」—— 每个自动结论都带证据，每条低置信都有一条回到人工的路。</p>
+<h2>1. 谁的问题</h2>
+<table>
+<thead><tr>
+<th>角色</th>
+<th>每天面对什么</th>
+<th>真正的痛点</th>
+</tr></thead><tbody>
+<tr>
+<td>材料审查岗</td>
+<td>成百上千份 Excel / PDF / Word / 扫描件 / 拍摄件，来源和格式混杂</td>
+<td>分类靠经验，结论不可审计；漏检要担责</td>
+</tr>
+<tr>
+<td>复核岗</td>
+<td>复核资源平均分配，先看哪份没有依据</td>
+<td>时间花在低风险件上，高风险件反而排后面</td>
+</tr>
+<tr>
+<td>科室负责人</td>
+<td>只能看到「做了多少」，看不到「为什么这么判」</td>
+<td>无法回答准确率、覆盖率和失败边界</td>
+</tr>
+</tbody></table>
+<p>系统解决的不是「替人做决定」，而是三件事：<strong>先分流、给证据、留回退</strong>。</p>
+<h2>2. 架构</h2>
+<pre class="mermaid">flowchart TB
+    subgraph R1[&quot; &quot;]
+      direction LR
+      A[&quot;接入层&lt;br/&gt;Excel / CSV / PDF / Word / TXT / 图片&quot;] --&gt; B[&quot;解析层&lt;br/&gt;预处理 · OCR · 版面 · 表格&quot;] --&gt; C[&quot;理解层&lt;br/&gt;文本质量 · 主题分类 · 风险打分 · 要件完整性&quot;]
+    end
+    subgraph R2[&quot; &quot;]
+      direction LR
+      D[&quot;决策层&lt;br/&gt;监督优先 → 规则 → 其他&lt;br/&gt;风险-覆盖 · 复核调度&quot;] --&gt; E[&quot;呈现层&lt;br/&gt;Dashboard · 工作台 · CSV / Excel / ZIP&quot;] --&gt; F[&quot;反馈闭环&lt;br/&gt;复核结论 → 金标准 → 模型注册表&quot;]
+    end
+    C --&gt; D
+    F -.-&gt; C
+    G[&quot;评测协议与 CI 门禁&quot;] -.-&gt; C
+    H[&quot;本地推理 · 审计日志&quot;] -.-&gt; B</pre><div class="arch-fallback"><div class="arch-row"><b>接入层</b><span>Excel / CSV / PDF / Word / TXT / 图片</span></div><div class="arch-row"><b>解析层</b><span>预处理 · OCR · 版面 · 表格</span></div><div class="arch-row"><b>理解层</b><span>文本质量 · 主题分类 · 风险打分 · 要件完整性</span></div><div class="arch-row"><b>决策层</b><span>监督优先 → 规则 → 其他 · 风险-覆盖 · 复核调度</span></div><div class="arch-row"><b>呈现层</b><span>Dashboard · 工作台 · CSV / Excel / ZIP</span></div><div class="arch-row"><b>反馈闭环</b><span>复核结论 → 金标准 → 模型注册表</span></div><div class="arch-side">旁路约束：<b>评测协议与 CI 门禁</b>；<b>本地推理 · 审计日志</b></div></div>
+<p>三个关键取舍：</p>
+<ol><li><strong>监督优先，规则兜底，其他转人工</strong>：粗类下监督模型比关键词规则稳；规则只在监督置信 &lt; 0.20 时兜底，仍不确定就归入「其他」并触发复核，不用 KMeans 硬猜。阈值从 0.42 降到 0.20 是因为规则兜底在长文档上只有 0.33 准确率（真外部集实测），代价是覆盖内准确率下降。</li><li><strong>结论必须带证据</strong>：分类给归属强度与边际，字段给 bbox 锚点，问答给引用与回跳原图。</li><li><strong>指标绑定协议</strong>：固定 holdout、bootstrap 置信区间、单类 n&lt;30 不下结论；门禁只保证「不比基线差」。</li></ol>
+<h2>3. 指标（带 n 与边界）</h2>
+<table>
+<thead><tr>
+<th>指标</th>
+<th>值</th>
+<th>n</th>
+<th>协议与边界</th>
+</tr></thead><tbody>
+<tr>
+<td>分类准确率</td>
+<td><strong>75.00%</strong>（95% CI 64.47–84.21）</td>
+<td>76</td>
+<td>固定 holdout，train 302；<strong>已被历史选型污染，只作回归基线</strong></td>
+</tr>
+<tr>
+<td>宏 F1</td>
+<td><strong>73.45%</strong>（60.61–84.02）</td>
+<td>76</td>
+<td>单类 n=7–22，全部 &lt;30，单类数字只作方向参考</td>
+</tr>
+<tr>
+<td>自动判类率</td>
+<td><strong>98.7%</strong>（75/76）</td>
+<td>76</td>
+<td>监督 ≥0.20 → 规则 → 其他；其余 1 条转人工</td>
+</tr>
+<tr>
+<td>覆盖内准确率</td>
+<td><strong>76.00%</strong>；全体 75.00%</td>
+<td>75</td>
+<td>「其他」算错时全体准确率 75.00%，两个数必须一起报</td>
+</tr>
+<tr>
+<td>真外部准确率（只用匿名金标准）</td>
+<td><strong>60.36%</strong>（95% CI 51.35–69.37）</td>
+<td>111</td>
+<td>第二批 118 份公开件（6 类 111 条），<strong>从未进过训练</strong></td>
+</tr>
+<tr>
+<td>真外部准确率（混训，线上）</td>
+<td><strong>75.68%</strong>；复刻 76.58%（68.47–83.78）</td>
+<td>111</td>
+<td>McNemar 精确 p=0.0003；线上注册表模型实测，非复刻</td>
+</tr>
+<tr>
+<td>OCR 字符错误率</td>
+<td><strong>0.32%</strong></td>
+<td>26,206 字 / 36 页</td>
+<td>内部材料，<strong>不随仓库分发</strong>；含拍摄、暗光、复印件模拟</td>
+</tr>
+<tr>
+<td>字段锚点准确率</td>
+<td><strong>94.59%</strong></td>
+<td>37 字段</td>
+<td>部门 8/10，文号/项目名/日期 100%；样本量小</td>
+</tr>
+<tr>
+<td>版面区域归属率</td>
+<td><strong>96.70%</strong></td>
+<td>10 页 / 100 区域 / 303 块</td>
+<td>分层抽样，不是全量；暗光页会漏检</td>
+</tr>
+<tr>
+<td>阅读顺序一致</td>
+<td><strong>9/10 页</strong></td>
+<td>10 页</td>
+<td>单栏政务材料；多栏排版未验证</td>
+</tr>
+<tr>
+<td>助手证据召回</td>
+<td><strong>62.5%</strong></td>
+<td>32 题</td>
+<td>top-6，仅检索；不含生成质量</td>
+</tr>
+<tr>
+<td>检索延迟 P50 / P95</td>
+<td><strong>2.7 / 3.8 ms</strong></td>
+<td>32 题</td>
+<td>仅检索；LLM 生成耗时另计</td>
+</tr>
+<tr>
+<td>演示分流压缩</td>
+<td><strong>56.6%</strong></td>
+<td>1200 增量</td>
+<td>公开演示规则算出，<strong>不是模型指标</strong></td>
+</tr>
+</tbody></table>
+<blockquote>对外只引用这张表和 <code>docs/评测协议.md</code>：早期在另一套协议下算出的更高数字已作废， 一律不得引用；本页每个数字都带 n 与协议，缺一不可。</blockquote>
+<h2>4. 五分钟演示</h2>
+<table>
+<thead><tr>
+<th>时间</th>
+<th>动作</th>
+<th>要让人看到什么</th>
+</tr></thead><tbody>
+<tr>
+<td>0:00–0:40</td>
+<td>打开一页纸，讲主线</td>
+<td>不是全自动，是可解释的自动化边界</td>
+</tr>
+<tr>
+<td>0:40–1:40</td>
+<td>上传 3 份材料：清晰扫描、手机拍摄、含表格</td>
+<td>OCR 置信、版面块、表格结构、字段锚点都是可见证据</td>
+</tr>
+<tr>
+<td>1:40–2:40</td>
+<td>看分类与路由</td>
+<td>98.7% 自动判类；点开一条低置信件，看它为什么被转到人工</td>
+</tr>
+<tr>
+<td>2:40–3:40</td>
+<td>打开复核调度</td>
+<td>1200 份增量 → 521 个候选；S1/S2/S3 三档排班与优先级原因</td>
+</tr>
+<tr>
+<td>3:40–4:30</td>
+<td>导出与问答</td>
+<td>CSV/Excel/ZIP 可追溯；问答引用能跳回原图</td>
+</tr>
+<tr>
+<td>4:30–5:00</td>
+<td>讲边界与复盘</td>
+<td>holdout 已污染、单类样本不足、95% 自动通过做不到</td>
+</tr>
+</tbody></table>
+<h2>5. 失败复盘</h2>
+<p><strong>① 早期一个「更好看」的宏 F1，被自己作废了。</strong> 用 9 个细类做交叉验证时，宏 F1 比现行 6 类口径高出一大截，被当成结论写进材料。 后来统一成 6 个粗类 + 固定 holdout，数字回落到 0.7345。 教训：<strong>指标必须绑定协议、样本和切分</strong>；跨协议比较等于自欺。那组数字只作为 「已作废」案例留在内部复盘，公开材料一律不引用、连数值都不复述。</p>
+<p><strong>② LoRA 的结论被数据量翻转。</strong> 97 条样本时 LoRA 领先 TF-IDF；扩到 318 条后 TF-IDF 反超。 教训：<strong>小样本上的微调结论不可外推</strong>。现在设了数据门槛（文本 LoRA ≥1000 条、每类 ≥100、holdout ≥200 未参与调参），不达标不投入训练。</p>
+<p><strong>③ 追求「95% 自动通过」失败。</strong> 曾想把自动通过率做成主指标，但当前 holdout 在覆盖 ≥10 条的约束下达不到 95% 选择性准确率。 于是改产品口径：<strong>同时报覆盖率与覆盖内准确率</strong>，并把低置信件显式转人工，而不是用单一准确率掩盖边界。</p>
+<p><strong>④ 版面顺序在多栏页退化。</strong> 当前阅读顺序是几何序，多栏排版会被按行交错。单栏政务材料没问题，所以先承认边界，不假装已解决。</p>
+<h2>6. 公开边界</h2>
+<ul><li>公开数据：<code>data/gd_demo_public/</code>（300 条金标准、2533 条演示语料），地名/高校/机关/公司等机构名与联系方式已替换为占位，含非公众人物姓名的行整行丢弃（含「职务+姓名」写法；党和国家领导人、历史人物等公众人物按公开信息保留）。</li><li>公开产物：<code>outputs/gd_city_governance_public/</code>、<code>outputs/screenshots_public/</code>。</li><li>不公开：36 页真实材料、XFUND / OmniDocBench、内部语料、参赛材料、内部截图与任务库。</li><li>许可：XFUND（CC BY-NC-SA 4.0）与 OmniDocBench（research-only）的派生结果不对外发布；36 页材料遵守来源站点条款。</li><li>脱敏规则：省市县区 / 高校 / 机关 / 公司 / 品牌 → <code>某市</code> / <code>某省</code> / <code>某大学</code> / <code>某部门</code> / <code>某公司</code>（显式映射 + 后缀泛化兜底），联系方式 → 固定标记；正文仍含非公众人物姓名的行整行丢弃（含「职务+姓名」「姓名夹空格」写法，宁少不给，不做猜测性替换）。</li><li>公开副本只用于演示与回归自测，<strong>对外指标一律引用内部评测报告</strong>，不用公开子集重算。</li></ul>
+<blockquote>简历版的三条要点见 <code>docs/简历素材.md</code>。</blockquote>
+</main>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", flowchart: { curve: "basis" } });
+</script>
+</body>
+</html>

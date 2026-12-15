@@ -1,0 +1,30 @@
+{
+  "version": "2026-12-16-v1",
+  "generated_at": "2026-12-15T16:10:14+00:00",
+  "source": "内部匿名语料（脱敏副本）",
+  "files": {
+    "gold_labeled_samples.xlsx": {
+      "rows_in": 378,
+      "rows_out": 300,
+      "dropped_residual_names": 78,
+      "dropped_ids_sha256": "d8059d069484ef9b"
+    },
+    "数据集3：后续流入的匿名原始文件数据.xlsx": {
+      "rows_in": 3518,
+      "rows_out": 2533,
+      "dropped_residual_names": 985
+    },
+    "数据集4：业务规则与资源约束表.xlsx": {
+      "rows_in": 3,
+      "rows_out": 3,
+      "dropped_residual_names": 0
+    },
+    "标注样本表.xlsx": {
+      "rows_in": 180,
+      "rows_out": 134,
+      "dropped_residual_names": 46
+    }
+  },
+  "residual_after_build": {},
+  "note": "公开演示子集，不是评测集；对外指标引用内部评测报告，不要用本副本重算。"
+}

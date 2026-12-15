@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/document-parse-result.schema.json",
+  "title": "Document Parse Result",
+  "description": "P0 proposal for page/block OCR and layout output; not yet wired to runtime APIs.",
+  "type": "object",
+  "required": ["schema_version", "document_id", "parser", "pages"],
+  "properties": {
+    "schema_version": {"type": "string", "const": "0.1.0"},
+    "document_id": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object",
+      "required": ["media_type", "sha256"],
+      "properties": {
+        "media_type": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"},
+        "original_name": {"type": "string", "description": "Optional; protect as potentially identifying metadata."}
+      },
+      "additionalProperties": false
+    },
+    "parser": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"type": "string"},
+        "version": {"type": "string"},
+        "model_name": {"type": "string"},
+        "model_version": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["page_number", "width", "height", "coordinate_space", "blocks"],
+        "properties": {
+          "page_number": {"type": "integer", "minimum": 1},
+          "width": {"type": "integer", "minimum": 1},
+          "height": {"type": "integer", "minimum": 1},
+          "coordinate_space": {"type": "string", "enum": ["original_pixel", "normalized_0_1"]},
+          "original_image_ref": {"type": ["string", "null"]},
+          "processed_image_ref": {"type": ["string", "null"]},
+          "preprocess": {
+            "type": "object",
+            "properties": {
+              "operations": {"type": "array", "items": {"type": "string"}},
+              "transform_matrix": {"type": ["array", "null"], "items": {"type": "array", "items": {"type": "number"}}},
+              "quality": {
+                "type": "object",
+                "properties": {
+                  "blur_score": {"type": ["number", "null"]},
+                  "brightness_score": {"type": ["number", "null"]},
+                  "warnings": {"type": "array", "items": {"type": "string"}}
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["block_id", "type", "bbox", "confidence", "reading_order", "source"],
+              "properties": {
+                "block_id": {"type": "string"},
+                "type": {"type": "string", "enum": ["title", "paragraph", "list", "table", "table_cell", "header", "footer", "image", "stamp_candidate", "signature_candidate", "handwriting", "formula", "unknown"]},
+                "text": {"type": "string"},
+                "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}, "description": "[x1,y1,x2,y2] in the page coordinate_space."},
+                "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "OCR / 识别置信度；不是版面检测分数。"},
+                "layout_confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "版面检测模型对所属区域的分数；与 confidence 语义独立。"},
+                "layout_assigned": {"type": "boolean", "description": "该 block 是否成功归属到某个版面区域。"},
+                "region_id": {"type": ["string", "null"], "description": "所属版面区域 id（layout_assigned=true 时存在）。"},
+                "low_confidence": {"type": "boolean", "description": "OCR 置信度低于阈值，用于触发复核。"},
+                "reading_order": {"type": "integer", "minimum": 0},
+                "source": {"type": "string", "enum": ["ocr", "layout_model", "detector", "human"]},
+                "parent_id": {"type": ["string", "null"]},
+                "table": {
+                  "type": "object",
+                  "properties": {
+                    "row_index": {"type": "integer", "minimum": 0},
+                    "column_index": {"type": "integer", "minimum": 0},
+                    "row_span": {"type": "integer", "minimum": 1},
+                    "column_span": {"type": "integer", "minimum": 1}
+                  },
+                  "additionalProperties": false
+                },
+                "human_correction": {
+                  "type": "object",
+                  "properties": {
+                    "corrected_text": {"type": "string"},
+                    "corrected_type": {"type": "string"},
+                    "reviewer_id": {"type": "string"},
+                    "reviewed_at": {"type": "string", "format": "date-time"}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,36 @@
+# 可选：视觉文档解析 / OCR 基准评测依赖（隔离环境专用）
+#
+# 这些是重型、平台相关的依赖，仅用于独立的视觉实验环境（例如 .venv-vision），
+# 不要安装进项目演示 .venv，避免破坏当前轻量演示安装（见 agent.md 技术原则）。
+#
+# 本机现状（2026-10-12 登记）：MacBook Air / Apple M5 / arm64 / 16GB / 无 GPU。
+# PaddlePaddle 官方 macOS 指南当前仅列 arm64 CPU 安装；不应预期 GPU 加速。
+#
+# 许可提示（与代码许可是两件事，勿混淆）：
+#   - PaddlePaddle / PaddleOCR 为 Apache-2.0（需按当前版本复核）。
+#   - 评估用数据集许可另见 docs/vision_baseline/公开数据集与测试环境登记.md；
+#     “能下载/能安装”不等于“可用于训练、商用或对外发布”。
+#
+# 版本锁定：下列为候选清单，未做精确 pin。请在隔离环境实测可用后，
+# 记录实际解析出的版本并回填，再考虑纳入版本管理。
+
+# 图像预处理（方向/质量/裁切/透视校正）
+# 实测：opencv-python 5.0.0.93 在 macOS arm64 上 ffmpeg dylib ABI 错配（cv2 无法 import）；
+# 4.11.0.86 在 Apple M5 arm64 上验证可 import 且 imread 正常。已钉死。
+opencv-python==4.11.0.86
+
+# Tesseract Python 绑定；仍需系统安装 tesseract 可执行程序（本机当前 ABSENT）。
+# 仅作为兜底引擎；缺失时适配器会优雅跳过并记录不可用。
+pytesseract==0.3.13
+
+# 中文 OCR / 版面与表格解析（体积大；Apple Silicon 走 CPU，无 GPU）。
+# 实测版本：paddlepaddle 3.3.1 + paddleocr 3.7.0 在 Apple M5 arm64 CPU 上可 import 并推理。已钉死。
+paddlepaddle==3.3.1
+paddleocr==3.7.0
+
+# RapidOCR（onnxruntime 后端，轻量中文 OCR，作为选型对比引擎）。
+# 实测版本：rapidocr 3.10.0 + onnxruntime 1.31.0 在 Apple M5 arm64 CPU 上可 import 并推理。
+# 注意：rapidocr 会带入 opencv-python-headless（5.0.0.93），与上面的 opencv-python 存在 cv2 覆盖关系；
+# 实测 headless 5.0 在本机 imread/推理正常（headless 无 ffmpeg/GUI 依赖，未复现 5.0 的 ffmpeg ABI 错配）。
+rapidocr==3.10.0
+onnxruntime==1.31.0

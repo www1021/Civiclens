@@ -1,0 +1,52 @@
+{
+  "manifest_version": "1.0",
+  "checked_date": "2026-10-12",
+  "safety": {
+    "download_enabled": true,
+    "permitted_scope": "internal_noncommercial_technical_evaluation_only",
+    "reason": "Project owner confirmed non-commercial technical evaluation on 2026-10-12. Download/extract/inference allowed for internal metrics only; never commit dataset files to Git.",
+    "confirmed_by": "project owner",
+    "confirmed_date": "2026-10-12",
+    "never_commit_dataset_files": true,
+    "storage_dir": "data/vision_eval/ (git-ignored)"
+  },
+  "datasets": [
+    {
+      "id": "xfund_zh_v1_validation",
+      "name": "XFUND v1.0 Chinese validation split",
+      "purpose": "Chinese form understanding pipeline validation; not representative of city-governance domain data.",
+      "release_page": "https://github.com/doc-analysis/XFUND/releases/tag/v1.0",
+      "asset_name": "zh.val.zip",
+      "download_url": "https://github.com/doc-analysis/XFUND/releases/download/v1.0/zh.val.zip",
+      "asset_size_bytes": 69217820,
+      "sha256": null,
+      "expected_annotation_file": "zh.val.json",
+      "annotation_is_separate_asset": true,
+      "expected_image_count": 50,
+      "downloaded": true,
+      "download_date": "2026-10-12",
+      "verified_counts": {"documents": 50, "blocks": 3629, "word_boxes": 24996, "linking_entries": 4320, "unique_kv_fields": 1076},
+      "license": "CC BY-NC-SA 4.0",
+      "permission_status": "owner_confirmed_noncommercial_technical_eval",
+      "allowed_actions_confirmed": ["download", "extract", "inference", "compute_internal_metrics"],
+      "still_blocked": ["redistribute", "train", "finetune", "publish_results", "commercial_use", "competition_submission"],
+      "notes": "Official repository reports 122 Chinese test forms and 2,332 annotations. The release asset size is GitHub release metadata; no archive checksum was established. Owner confirmed 2026-10-12 for internal non-commercial technical evaluation only. CC BY-NC-SA 4.0: ShareAlike may affect any externally published derived artifact; keep attribution + license record and do not publish derived results without further review."
+    },
+    {
+      "id": "omnidocbench_full",
+      "name": "OmniDocBench full evaluation dataset",
+      "purpose": "General document parsing validation across OCR, layout, tables, formulas, and reading order.",
+      "dataset_page": "https://modelscope.cn/datasets/evalscope/OmniDocBench",
+      "source_repository": "https://github.com/opendatalab/OmniDocBench",
+      "annotation_file": "OmniDocBench.json",
+      "expected_pages": 1651,
+      "reported_size_bytes": 1664299827,
+      "license_metadata": "Apache License 2.0",
+      "dataset_readme_restriction": "Research purposes only; not for commercial use",
+      "permission_status": "owner_confirmed_noncommercial_technical_eval",
+      "allowed_actions_confirmed": ["download", "extract", "inference", "compute_internal_metrics"],
+      "still_blocked": ["redistribute", "train", "finetune", "publish_results", "commercial_use", "competition_submission"],
+      "notes": "The host license metadata (Apache-2.0) and the dataset README restriction (research-only) are not safely reconcilable from metadata alone; the stricter research-only restriction applies. Owner confirmed 2026-10-12 for internal non-commercial technical evaluation only. Full archive ~1.6 GB: defer full download; subset pages after the XFUND pipeline is proven, and refresh size/version metadata before any download."
+    }
+  ]
+}
