@@ -1,0 +1,18 @@
+# 本地环境与密钥
+.env
+.venv/
+.venv-vision/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 前端
+frontend/node_modules/
+frontend/dist/
+
+# 运行时数据（SQLite 库、上传文件、导出包）
+server/data.db
+server/data.db-*
+outputs/

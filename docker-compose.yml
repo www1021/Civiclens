@@ -1,0 +1,213 @@
+# Civiclens 多人在线部署（团队版完整架构）
+#
+#   Nginx（反代 + 按 IP 限流 + SSE）
+#     ├─ api-1 / api-2        两个 API 实例（uvicorn）
+#     ├─ worker-1 / worker-2  独立 worker（Redis/RQ 队列，各 2 个并发子进程）
+#     ├─ PostgreSQL 17        业务库 + 连接池（psycopg3）
+#     ├─ Redis 7              外置队列（RQ）+ 分布式限流
+#     ├─ SeaweedFS            对象存储 / S3 兼容网关（上传原件 / 解析产物 / 导出 ZIP）
+#     └─ Ollama               CPU 向量模型 bge-m3（OLLAMA_NUM_PARALLEL 并行）
+#   （可选 profile=gpu）inference: vLLM 独立推理服务，支持连续批处理
+#
+# 快速开始：
+#   cp .env.example .env    # 填写 CITY_LLM_API_KEY：无 GPU 时默认 DashScope/DeepSeek 云端生成
+#   docker compose up -d --build
+#   docker compose exec ollama ollama pull bge-m3
+#
+# 说明：
+# - PostgreSQL / Redis / SeaweedFS / Ollama 数据落命名卷，容器重建不丢；
+# - API 实例各自挂独立缓存卷（app-cache-1/2），原件与产物经 S3 兼容对象存储共享——
+#   这样不依赖共享磁盘，任意实例都能处理下载、换机也成立；
+# - 对象存储用 SeaweedFS 而不是 MinIO：2026-12 核查 Docker Hub 的 minio/minio 已不可匿名拉取
+#   （manifest 返回 401），SeaweedFS S3 网关与 minio SDK 兼容，已在本机实测通过；
+# - 若要用 GPU 自建推理：把 .env 里 CITY_LLM_PROVIDER 改为 vllm、CITY_LLM_BASE_URL 改为
+#   http://inference:8000/v1，然后 `docker compose --profile gpu up -d`。
+
+x-runtime-env: &runtime-env
+  # PostgreSQL（与 postgres 服务的 POSTGRES_PASSWORD 保持一致）
+  CITY_DATABASE_URL: postgresql://${POSTGRES_USER:-civiclens}:${POSTGRES_PASSWORD:-civiclens}@postgres:5432/${POSTGRES_DB:-civiclens}
+  CITY_DB_POOL_MIN_SIZE: "2"
+  CITY_DB_POOL_MAX_SIZE: "10"
+  # Redis + RQ 外置队列
+  CITY_REDIS_URL: redis://redis:6379/0
+  CITY_TASK_QUEUE: rq
+  CITY_RQ_QUEUE: civiclens
+  CITY_TASK_LEASE_SECONDS: "300"
+  CITY_TASK_JOB_TIMEOUT_SECONDS: "1800"
+  CITY_TASK_RETRY_DELAY_SECONDS: "5"
+  CITY_RATELIMIT_BACKEND: redis
+  # 对象存储（S3 兼容；compose 内置 SeaweedFS S3 网关）
+  CITY_S3_ENDPOINT: ${CITY_S3_ENDPOINT:-s3:9000}
+  CITY_S3_ACCESS_KEY: ${CITY_S3_ACCESS_KEY:-civiclens}
+  CITY_S3_SECRET_KEY: ${CITY_S3_SECRET_KEY:-civiclens-minio}
+  CITY_S3_BUCKET: ${CITY_S3_BUCKET:-civiclens}
+  CITY_S3_SECURE: "0"
+  CITY_S3_PREFIX: civiclens
+  # 本地缓存目录（不在实例间共享）
+  CITY_UPLOAD_ROOT: /data/upload_jobs
+  CITY_DB_PATH: /data/civiclens.db
+  # 推理：生成走云端（或 GPU 推理服务），向量走 compose 内 ollama
+  CITY_LLM_FALLBACK_BASE_URL: http://ollama:11434
+  CITY_OLLAMA_AUTOSTART: "0"
+  CITY_LLM_MAX_CONCURRENCY: ${CITY_LLM_MAX_CONCURRENCY:-16}
+  CITY_EMBED_MAX_CONCURRENCY: ${CITY_EMBED_MAX_CONCURRENCY:-4}
+
+x-app-base: &app-base
+  build: .
+  image: civiclens:latest
+  restart: unless-stopped
+  env_file:
+    - .env
+  environment: *runtime-env
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    s3:
+      condition: service_started
+    ollama:
+      condition: service_started
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-civiclens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-civiclens}
+      POSTGRES_DB: ${POSTGRES_DB:-civiclens}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-civiclens} -d ${POSTGRES_DB:-civiclens}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # noeviction：队列任务不能被内存淘汰策略删掉
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # 对象存储：SeaweedFS 单容器（master + volume + filer + S3 网关，端口 9000）
+  s3:
+    image: chrislusf/seaweedfs:4.58
+    restart: unless-stopped
+    command: ["server", "-s3", "-s3.port=9000", "-dir=/data", "-ip.bind=0.0.0.0"]
+    volumes:
+      - s3data:/data
+    expose:
+      - "9000"
+    # 不挂 healthcheck：镜像内无固定健康检查工具；应用首次写入会自动建桶，
+    # 若 S3 尚未就绪，上传接口返回 503 可重试。
+    # 安全：默认不配 -s3.config 时不校验签名，9000 端口只在 compose 内网暴露、不映射宿主机；
+    # 若要对内网也强认证，可加 `-s3.config=/etc/seaweedfs/s3.json` 并挂载身份文件。
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      # 向量化服务并发（CPU 可跑 bge-m3）；单模型常驻避免反复加载
+      OLLAMA_NUM_PARALLEL: "4"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: "24h"
+    volumes:
+      - ollama-models:/root/.ollama
+    expose:
+      - "11434"
+
+  api-1:
+    <<: *app-base
+    command: ["python", "-m", "uvicorn", "server.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]
+    volumes:
+      - app-cache-1:/data
+    expose:
+      - "8000"
+
+  api-2:
+    <<: *app-base
+    command: ["python", "-m", "uvicorn", "server.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]
+    volumes:
+      - app-cache-2:/data
+    expose:
+      - "8000"
+
+  worker-1:
+    <<: *app-base
+    command: ["python", "-m", "server.rq_worker", "--concurrency", "2"]
+    volumes:
+      - worker-cache-1:/data
+    # worker 不跑 HTTP，Dockerfile 的 /api/health 探针不适用，关闭避免被标成 unhealthy
+    healthcheck:
+      disable: true
+
+  worker-2:
+    <<: *app-base
+    command: ["python", "-m", "server.rq_worker", "--concurrency", "2"]
+    volumes:
+      - worker-cache-2:/data
+    healthcheck:
+      disable: true
+
+  # 可选：GPU 自建推理服务（连续批处理）。默认不启动，需要 `--profile gpu`。
+  inference:
+    image: vllm/vllm-openai:latest
+    profiles: ["gpu"]
+    restart: unless-stopped
+    command:
+      - "--model"
+      - "${CITY_VLLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
+      - "--served-model-name"
+      - "${CITY_LLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}"
+      - "--max-num-seqs"
+      - "32"
+      - "--gpu-memory-utilization"
+      - "0.9"
+    environment:
+      HUGGING_FACE_HUB_TOKEN: ${HUGGING_FACE_HUB_TOKEN:-}
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    expose:
+      - "8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${CITY_HTTP_PORT:-80}:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api-1
+      - api-2
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:
+  ollama-models:
+  hf-cache:
+  app-cache-1:
+  app-cache-2:
+  worker-cache-1:
+  worker-cache-2:
