@@ -586,6 +586,9 @@ ZIP 内是按 `01_Word 文档` / `02_PPT 演示` / `03_Excel 表格` / `04_PDF �
   进程内用 `CITY_LLM_MAX_CONCURRENCY` / `CITY_EMBED_MAX_CONCURRENCY` 信号量限制并发。
 - **容器化**：`Dockerfile` + `docker-compose.yml`（postgres / redis / s3 / ollama / api-1 / api-2 /
   worker-1 / worker-2 / nginx，可选 inference），环境变量模板见 `.env.example`。
+- **真实 OCR 并发实测**（Docker Desktop 10 vCPU，`scripts/benchmark_ocr_e2e.py`：8 用户 × 2 轮 × 3 并发 = 48 个真实 OCR 任务）：
+  48/48 成功、全部 `attempts=1`；提交 p95 409 ms；端到端 p50 26 s / p95 50 s；持续吞吐 ≈ 0.50 任务/s
+  （CPU 推理瓶颈，队列层非瓶颈）；并发压测还暴露并修复了 RQ worker `fork` 继承 PG 连接池导致的偶发协议错误。
 
 快速开始：
 
