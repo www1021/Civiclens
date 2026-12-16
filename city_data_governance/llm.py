@@ -20,13 +20,18 @@
 环境变量：
 
 - ``CITY_LLM_ENABLED``：``0``/``false`` 关闭全部模型能力（默认开启）；
-- ``CITY_LLM_PROVIDER``：``ollama``（默认）/ ``deepseek`` / ``dashscope``（别名 ``tongyi``）；
+- ``CITY_LLM_PROVIDER``：``ollama``（默认）/ ``deepseek`` / ``dashscope``（别名 ``tongyi``）
+  / ``vllm``（独立推理服务，OpenAI 兼容，支持连续批处理；别名 ``inference``）；
 - ``CITY_LLM_BASE_URL`` / ``CITY_LLM_MODEL``：覆盖所选 provider 的默认端点/模型；
 - ``CITY_LLM_API_KEY``：通用密钥；也可用 ``DEEPSEEK_API_KEY`` / ``DASHSCOPE_API_KEY``；
 - ``CITY_LLM_FALLBACK``：``1``（默认）云端失败回退本机；``0`` 关闭；
 - ``CITY_LLM_FALLBACK_BASE_URL`` / ``CITY_LLM_FALLBACK_MODEL``：回退端点与模型；
 - ``CITY_EMBED_MODEL``：向量模型（默认 ``bge-m3``，始终本地）；
-- ``CITY_LLM_TIMEOUT`` / ``CITY_EMBED_TIMEOUT``。
+- ``CITY_LLM_TIMEOUT`` / ``CITY_EMBED_TIMEOUT``；
+- ``CITY_LLM_MAX_RETRIES``：云端/模型接口瞬时失败的重试次数（默认 2，即最多 3 次尝试，
+  仅对超时、连接错误、408/429/5xx 重试；401/403/400 不重试，避免放大错误与费用）；
+- ``CITY_LLM_MAX_CONCURRENCY`` / ``CITY_EMBED_MAX_CONCURRENCY``：单进程内同时发往
+  模型/向量端点的最大并发数（默认 0 不限制；多人部署用来保护云端配额与本机 Ollama）；
 
 设计约束：
 
@@ -39,9 +44,12 @@
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import threading
+import time
 from typing import Any, Iterator
 from urllib.parse import urlparse
 
@@ -78,8 +86,23 @@ PROVIDERS: dict[str, dict[str, Any]] = {
         "model": "qwen-plus",
         "key_envs": ("CITY_LLM_API_KEY", "DASHSCOPE_API_KEY"),
     },
+    # 独立推理服务（vLLM / SGLang / TGI 等 OpenAI 兼容端点，支持连续批处理）。
+    # 无 GPU 时默认不启用；在 compose 里用 profile=gpu 起 inference 服务，或指向自建端点。
+    "vllm": {
+        "label": "独立推理服务（vLLM / OpenAI 兼容）",
+        "kind": "openai",
+        "base_url": "http://inference:8000/v1",
+        "model": "Qwen/Qwen2.5-7B-Instruct",
+        "key_envs": ("CITY_LLM_API_KEY", "VLLM_API_KEY"),
+    },
 }
-PROVIDER_ALIASES = {"tongyi": "dashscope", "aliyun": "dashscope", "qwen-cloud": "dashscope"}
+PROVIDER_ALIASES = {
+    "tongyi": "dashscope",
+    "aliyun": "dashscope",
+    "qwen-cloud": "dashscope",
+    "inference": "vllm",
+    "local-vllm": "vllm",
+}
 
 
 class LLMError(RuntimeError):
@@ -131,6 +154,9 @@ def config() -> dict[str, Any]:
     api_key, key_source = ("", "")
     if preset["kind"] != "ollama":
         api_key, key_source = _api_key(preset)
+        # 自建 vLLM 常不启用鉴权：无密钥时填占位值，避免被云端校验逻辑拒掉
+        if provider == "vllm" and not api_key:
+            api_key, key_source = "vllm-no-key", ""
     fallback_setting = _truthy(os.environ.get("CITY_LLM_FALLBACK", "1"))
     fallback_base_url = (os.environ.get("CITY_LLM_FALLBACK_BASE_URL", "").strip()
                          or DEFAULT_BASE_URL).rstrip("/")
@@ -181,28 +207,93 @@ def _wrap_request_error(exc: Exception, base_url: str) -> LLMUnavailable:
     return LLMUnavailable(f"{hint}：{type(exc).__name__}: {exc}")
 
 
+# 多人在线：云端调用偶发 429/5xx/网络抖动时自动重试，避免一次抖动直接变成用户可见失败。
+# 只重试瞬时错误；400/401/403 属于配置/请求问题，重试只会放大费用与延迟。
+DEFAULT_MAX_RETRIES = 2
+DEFAULT_RETRY_BACKOFF = 0.5
+RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}
+
+
+def _max_retries() -> int:
+    try:
+        return max(0, min(6, int(os.environ.get("CITY_LLM_MAX_RETRIES", str(DEFAULT_MAX_RETRIES)))))
+    except (TypeError, ValueError):
+        return DEFAULT_MAX_RETRIES
+
+
+def _retry_backoff(attempt: int) -> float:
+    try:
+        base = max(0.0, float(os.environ.get("CITY_LLM_RETRY_BACKOFF", str(DEFAULT_RETRY_BACKOFF))))
+    except (TypeError, ValueError):
+        base = DEFAULT_RETRY_BACKOFF
+    return min(8.0, base * (2 ** attempt))
+
+
+_INFLIGHT_LOCK = threading.Lock()
+_INFLIGHT: dict[tuple[str, int], threading.BoundedSemaphore] = {}
+
+
+def _slot(env_name: str):
+    """按环境变量上限返回进程内推理并发信号量；0/未设置表示不限制。"""
+    try:
+        limit = max(0, int(os.environ.get(env_name, "0") or 0))
+    except (TypeError, ValueError):
+        limit = 0
+    if limit <= 0:
+        return None
+    key = (env_name, limit)
+    with _INFLIGHT_LOCK:
+        sem = _INFLIGHT.get(key)
+        if sem is None:
+            sem = threading.BoundedSemaphore(limit)
+            _INFLIGHT[key] = sem
+        return sem
+
+
 def _post_json(
     base_url: str,
     path: str,
     payload: dict,
     timeout: float,
     api_key: str = "",
+    *,
+    kind: str = "chat",
 ) -> dict:
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else None
-    try:
-        with _client(base_url, timeout) as client:
-            resp = client.post(path, json=payload, headers=headers)
-    except httpx.HTTPError as exc:
-        raise _wrap_request_error(exc, base_url) from exc
-    if resp.status_code >= 400:
-        hint = ""
-        if resp.status_code in {401, 403}:
-            hint = "（密钥无效或无权限，请检查 CITY_LLM_API_KEY / 对应厂商密钥）"
-        raise LLMError(f"模型接口 {path} 返回 {resp.status_code}{hint}: {resp.text[:200]}")
-    try:
-        return resp.json()
-    except json.JSONDecodeError as exc:  # pragma: no cover - 模型服务异常
-        raise LLMError(f"模型接口 {path} 返回非 JSON 响应") from exc
+    sem = _slot("CITY_LLM_MAX_CONCURRENCY" if kind == "chat" else "CITY_EMBED_MAX_CONCURRENCY")
+    attempts = _max_retries() + 1
+    for attempt in range(attempts):
+        last_try = attempt + 1 >= attempts
+        try:
+            def _do_request():
+                with _client(base_url, timeout) as client:
+                    return client.post(path, json=payload, headers=headers)
+
+            if sem is None:
+                resp = _do_request()
+            else:
+                with sem:
+                    resp = _do_request()
+        except httpx.HTTPError as exc:
+            transient = isinstance(exc, (httpx.TimeoutException, httpx.TransportError))
+            if not transient or last_try:
+                raise _wrap_request_error(exc, base_url) from exc
+            time.sleep(_retry_backoff(attempt))
+            continue
+        if resp.status_code >= 400:
+            if resp.status_code in RETRYABLE_STATUS and not last_try:
+                time.sleep(_retry_backoff(attempt))
+                continue
+            hint = ""
+            if resp.status_code in {401, 403}:
+                hint = "（密钥无效或无权限，请检查 CITY_LLM_API_KEY / 对应厂商密钥）"
+            raise LLMError(f"模型接口 {path} 返回 {resp.status_code}{hint}: {resp.text[:200]}")
+        try:
+            return resp.json()
+        except json.JSONDecodeError as exc:  # pragma: no cover - 模型服务异常
+            raise LLMError(f"模型接口 {path} 返回非 JSON 响应") from exc
+    # 循环必定在最后一次尝试中 raise 或 return；仅作类型收口。
+    raise LLMUnavailable("模型接口重试后仍不可用")
 
 
 def _list_models_at(base_url: str, timeout: float) -> list[dict]:
@@ -469,25 +560,28 @@ def _ollama_chat_stream(
         "stream": True,
         "options": {"temperature": temperature, "num_ctx": num_ctx},
     }
+    sem = _slot("CITY_LLM_MAX_CONCURRENCY")
+    guard = sem if sem is not None else contextlib.nullcontext()
     try:
-        with _client(base_url, timeout) as client:
-            with client.stream("POST", "/api/chat", json=payload) as resp:
-                if resp.status_code >= 400:
-                    raise LLMError(f"模型接口 /api/chat 返回 {resp.status_code}")
-                for line in resp.iter_lines():
-                    if not line:
-                        continue
-                    try:
-                        obj = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    if obj.get("error"):
-                        raise LLMError(str(obj["error"])[:200])
-                    delta = ((obj.get("message") or {}).get("content") or "")
-                    if delta:
-                        yield delta
-                    if obj.get("done"):
-                        break
+        with guard:
+            with _client(base_url, timeout) as client:
+                with client.stream("POST", "/api/chat", json=payload) as resp:
+                    if resp.status_code >= 400:
+                        raise LLMError(f"模型接口 /api/chat 返回 {resp.status_code}")
+                    for line in resp.iter_lines():
+                        if not line:
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except json.JSONDecodeError:
+                            continue
+                        if obj.get("error"):
+                            raise LLMError(str(obj["error"])[:200])
+                        delta = ((obj.get("message") or {}).get("content") or "")
+                        if delta:
+                            yield delta
+                        if obj.get("done"):
+                            break
     except httpx.HTTPError as exc:
         raise _wrap_request_error(exc, base_url) from exc
 
@@ -504,30 +598,33 @@ def _cloud_chat_stream(
         raise LLMError("未配置云端 API Key")
     payload = {"model": model, "messages": messages, "temperature": temperature, "stream": True}
     headers = {"Authorization": f"Bearer {api_key}"}
+    sem = _slot("CITY_LLM_MAX_CONCURRENCY")
+    guard = sem if sem is not None else contextlib.nullcontext()
     try:
-        with _client(base_url, timeout) as client:
-            with client.stream("POST", "/chat/completions", json=payload,
-                               headers=headers) as resp:
-                if resp.status_code >= 400:
-                    raise LLMError(
-                        f"模型接口 /chat/completions 返回 {resp.status_code}: "
-                        f"{resp.read()[:200]!r}")
-                for line in resp.iter_lines():
-                    if not line or not line.startswith("data:"):
-                        continue
-                    raw = line[5:].strip()
-                    if raw == "[DONE]":
-                        break
-                    try:
-                        obj = json.loads(raw)
-                    except json.JSONDecodeError:
-                        continue
-                    if obj.get("error"):
-                        raise LLMError(str(obj["error"])[:200])
-                    choices = obj.get("choices") or [{}]
-                    delta = ((choices[0].get("delta") or {}).get("content") or "")
-                    if delta:
-                        yield delta
+        with guard:
+            with _client(base_url, timeout) as client:
+                with client.stream("POST", "/chat/completions", json=payload,
+                                   headers=headers) as resp:
+                    if resp.status_code >= 400:
+                        raise LLMError(
+                            f"模型接口 /chat/completions 返回 {resp.status_code}: "
+                            f"{resp.read()[:200]!r}")
+                    for line in resp.iter_lines():
+                        if not line or not line.startswith("data:"):
+                            continue
+                        raw = line[5:].strip()
+                        if raw == "[DONE]":
+                            break
+                        try:
+                            obj = json.loads(raw)
+                        except json.JSONDecodeError:
+                            continue
+                        if obj.get("error"):
+                            raise LLMError(str(obj["error"])[:200])
+                        choices = obj.get("choices") or [{}]
+                        delta = ((choices[0].get("delta") or {}).get("content") or "")
+                        if delta:
+                            yield delta
     except httpx.HTTPError as exc:
         raise _wrap_request_error(exc, base_url) from exc
 
@@ -655,7 +752,7 @@ def embed(texts: list[str], model: str | None = None, timeout: float | None = No
         raise LLMUnavailable("模型能力已关闭（CITY_LLM_ENABLED=0）")
     payload = {"model": model or cfg["embed_model"], "input": texts}
     data = _post_json(cfg["local_base_url"], "/api/embed", payload,
-                      timeout or cfg["embed_timeout"])
+                      timeout or cfg["embed_timeout"], kind="embed")
     vectors = data.get("embeddings")
     if not isinstance(vectors, list) or len(vectors) != len(texts):
         raise LLMError("向量接口返回结构异常")
