@@ -569,7 +569,7 @@ def approve_registration(
                 "INSERT INTO users (username, password_hash, salt, role, created_at,"
                 " phone_masked, phone_hash, status, must_change_password,"
                 " password_changed_at, token_version)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 1, '', 0)",
+                " VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 1, '', 0) RETURNING id",
                 (
                     username,
                     hash_password(initial_password, salt),
@@ -580,6 +580,7 @@ def approve_registration(
                     phone_hash,
                 ),
             )
+            new_user_id = int(cursor.fetchone()["id"])
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=409, detail="创建账号失败：账号名可能已存在") from exc
 
@@ -593,7 +594,7 @@ def approve_registration(
                 now,
                 (note or "")[:500],
                 role,
-                cursor.lastrowid,
+                new_user_id,
                 encrypt_secret(initial_password),
                 request_id,
             ),

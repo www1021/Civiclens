@@ -1,16 +1,23 @@
-"""演示防刷限流（P6 · 超时/限流）。
+"""应用层限流：进程内滑动窗口（默认）或 Redis 分布式滑动窗口（多实例部署）。
 
-## 定位：只防演示误用，不是公网防护
+## 定位
 
-本模块解决的是**演示场景**下最常见的问题——
+解决**演示/小团队场景**下最常见的问题——
 
-- 误把上传接口当测试接口狂刷，本地磁盘被临时文件吃满；
-- 连点「识别解析」按钮，一口气排进十几个 OCR 任务，机器卡死、演示当场翻车；
+- 误把上传接口当测试接口狂刷，本地磁盘/队列被临时文件吃满；
+- 连点「识别解析」按钮，一口气排进十几个 OCR 任务；
 - 同一个账号短时间内反复提交任务，任务列表被自己的垃圾任务淹没。
 
-它**不是**公网防护。真要放到公网，应该用反向代理 / 网关 / 云 WAF 来做限流和
-DDoS 防护——在应用进程里做这件事既不专业也不可靠。因此这里的实现刻意保持简单：
-**进程内滑动窗口计数**，不引入 Redis 等外部依赖，也不做分布式协调。
+公网的大流量防护仍应由反向代理 / WAF 承担（见 ``deploy/nginx.conf`` 的按 IP 限流）。
+本模块负责**按账号 + 端点类别**的业务配额：同一账号各端点分桶，不同用户互不影响。
+
+## 两种后端
+
+- **进程内滑动窗口**（默认，无外部依赖）：单机一键启动、测试环境使用。
+- **Redis 滑动窗口**（配置 ``CITY_REDIS_URL`` 或 ``CITY_RATELIMIT_BACKEND=redis``）：
+  使用 Redis 有序集合 + Lua 脚本原子执行，多个 API 实例共享同一份计数。
+  时间取 Redis ``TIME``，避免多实例时钟漂移；Redis 不可用时自动降级到进程内
+  计数（短熔断，避免每个请求都卡在连接超时上），而不是让业务请求全部失败。
 
 ## 为什么用滑动窗口而不是固定窗口
 
@@ -30,11 +37,15 @@ DDoS 防护——在应用进程里做这件事既不专业也不可靠。因此
 """
 from __future__ import annotations
 
+import logging
 import os
 import threading
 import time
+import uuid
 from collections import defaultdict, deque
 from typing import Any
+
+logger = logging.getLogger("civiclens.ratelimit")
 
 # 端点类别 → (窗口秒数, 窗口内最大次数)
 DEFAULT_LIMITS: dict[str, tuple[int, int]] = {
@@ -149,18 +160,141 @@ class SlidingWindowLimiter:
             self._hits.clear()
 
 
-_limiter = SlidingWindowLimiter()
+class RedisUnavailable(RuntimeError):
+    """配置了 Redis 后端但当前不可用（模块内部捕获并降级，不向调用方抛出）。"""
+
+
+_REDIS_LUA = """
+local key = KEYS[1]
+local member = ARGV[1]
+local window = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local t = redis.call('TIME')
+local now = tonumber(t[1]) + tonumber(t[2]) / 1000000
+redis.call('ZREMRANGEBYSCORE', key, '-inf', now - window)
+local count = redis.call('ZCARD', key)
+if count >= limit then
+    local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+    local retry = window
+    if oldest[2] then
+        retry = math.ceil(tonumber(oldest[2]) + window - now)
+    end
+    if retry < 1 then retry = 1 end
+    return {0, retry, count}
+end
+redis.call('ZADD', key, now, member)
+redis.call('PEXPIRE', key, math.ceil(window * 1000) + 1000)
+return {1, 0, count + 1}
+"""
+
+
+class RedisSlidingWindowLimiter:
+    """Redis 有序集合滑动窗口（Lua 原子执行），多 API 实例共享计数。
+
+    Redis 故障时降级到进程内限流并熔断 10 秒，避免每个请求都等待连接超时。
+    """
+
+    def __init__(self, redis_url: str, prefix: str = "") -> None:
+        self._redis_url = redis_url
+        self._prefix = prefix or os.environ.get("CITY_RATELIMIT_PREFIX", "civiclens:rl").strip() or "civiclens:rl"
+        self._client = None
+        self._script = None
+        self._lock = threading.Lock()
+        self._fallback = SlidingWindowLimiter()
+        self._down_until = 0.0
+
+    def _get_script(self):
+        with self._lock:
+            if self._client is None:
+                from redis import Redis
+
+                self._client = Redis.from_url(
+                    self._redis_url,
+                    decode_responses=True,
+                    socket_connect_timeout=2,
+                    socket_timeout=2,
+                )
+                self._script = self._client.register_script(_REDIS_LUA)
+            return self._script
+
+    def check(self, key: str, category: str) -> dict[str, Any]:
+        window, max_count = _limit_for(category)
+        now = time.time()
+        if now < self._down_until:
+            return self._fallback.check(key, category)
+        try:
+            script = self._get_script()
+            redis_key = f"{self._prefix}:{category}:{key}"
+            member = f"{now:.6f}:{uuid.uuid4().hex}"
+            allowed, retry_after, count = script(keys=[redis_key], args=[member, window, max_count])
+            allowed = bool(int(allowed))
+            if not allowed:
+                return {
+                    "allowed": False,
+                    "retry_after": max(1, int(retry_after)),
+                    "limit": max_count,
+                    "remaining": 0,
+                    "window": window,
+                }
+            return {
+                "allowed": True,
+                "retry_after": 0,
+                "limit": max_count,
+                "remaining": max(0, max_count - int(count)),
+                "window": window,
+            }
+        except Exception as exc:  # Redis 故障：熔断并降级到进程内限流
+            self._down_until = time.time() + 10.0
+            logger.warning("Redis 限流后端不可用，降级为进程内限流 10 秒：%s", exc)
+            return self._fallback.check(key, category)
+
+    def reset(self) -> None:
+        self._fallback.reset()
+        if self._client is None:
+            return
+        try:
+            for key in self._client.scan_iter(match=f"{self._prefix}:*", count=200):
+                self._client.delete(key)
+        except Exception:
+            pass
+
+
+_memory_limiter = SlidingWindowLimiter()
+_redis_limiter: RedisSlidingWindowLimiter | None = None
+_backend_lock = threading.Lock()
+
+
+def _use_redis() -> bool:
+    backend = os.environ.get("CITY_RATELIMIT_BACKEND", "").strip().lower()
+    if backend in {"memory", "local", "0", "off"}:
+        return False
+    if backend == "redis":
+        return True
+    # 未显式指定时：配置了 CITY_REDIS_URL 就用 Redis（多实例部署默认开启）
+    return bool(os.environ.get("CITY_REDIS_URL", "").strip())
+
+
+def _active_limiter():
+    global _redis_limiter
+    if not _use_redis():
+        return _memory_limiter
+    with _backend_lock:
+        if _redis_limiter is None:
+            _redis_limiter = RedisSlidingWindowLimiter(os.environ.get("CITY_REDIS_URL", "").strip())
+        return _redis_limiter
 
 
 def check(key: str, category: str) -> dict[str, Any]:
     """模块级入口。未启用时一律放行。"""
     if not enabled():
         return {"allowed": True, "retry_after": 0, "limit": 0, "remaining": -1, "window": 0}
-    return _limiter.check(key, category)
+    return _active_limiter().check(key, category)
 
 
 def reset() -> None:
-    _limiter.reset()
+    _memory_limiter.reset()
+    if _redis_limiter is not None:
+        _redis_limiter.reset()
 
 
 def describe(category: str) -> str:

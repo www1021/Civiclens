@@ -30,3 +30,11 @@ reportlab==5.0.1
 # 确定性路由与 RAG 主链路不受影响。模型走 OpenAI 兼容端点（默认本机 Ollama）。
 langgraph==1.2.17
 langchain-openai==1.7.2
+
+# 多人在线部署（团队版）：外置队列 Redis/RQ、PostgreSQL + 连接池、S3 兼容对象存储（minio SDK，compose 内置 SeaweedFS）。
+# 单机一键启动不依赖这些服务，但依赖包保留在环境里以支持 CITY_TASK_QUEUE=rq / CITY_DATABASE_URL。
+redis==8.2.1
+rq==3.1.0
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
+minio==7.2.20

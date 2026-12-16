@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -43,7 +44,7 @@ from city_data_governance import material_agent, ollama_supervisor
 from city_data_governance import assistant_general, assistant_intent
 
 from . import annotations, assistant_index, assistant_logs, corrections, label_review, quality, scheduler, store, tasks
-from . import accounts, audit, file_packager, ratelimit, upload_guard
+from . import accounts, audit, file_packager, object_storage as objstore, ratelimit, upload_guard
 from .auth import (
     ROLE_LABELS,
     create_user,
@@ -62,7 +63,7 @@ from .auth import (
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = PROJECT_ROOT / "configs" / "gd_city_governance_demo.json"
 DEPARTMENT_RULES_PATH = PROJECT_ROOT / "configs" / "department_rules.json"
-UPLOAD_ROOT = PROJECT_ROOT / "outputs" / "upload_jobs"
+UPLOAD_ROOT = Path(os.environ.get("CITY_UPLOAD_ROOT", "").strip() or (PROJECT_ROOT / "outputs" / "upload_jobs"))
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 
 # 上传限制：单文件最大 20MB，单次最多 50 个文件
@@ -72,15 +73,71 @@ MAX_UPLOAD_COUNT = 50
 # 预处理预览支持的图片扩展名
 PREPROCESS_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
 
-# 预处理文件访问登记（进程内；单机演示）。file_id → {original, processed, owner}
+# 预处理文件访问登记：单机/单进程时放内存；配置了 CITY_REDIS_URL（多 API 实例）
+# 时同步写入 Redis（TTL 1 小时），这样预览 URL 被负载均衡打到任意 API 实例都能命中。
 _preprocess_registry: dict[str, dict] = {}
+_PREPROCESS_REDIS_TTL = 3600
+
+
+def _preprocess_state_key(file_id: str) -> str:
+    prefix = os.environ.get("CITY_REDIS_PREFIX", "civiclens").strip() or "civiclens"
+    return f"{prefix}:preprocess:{file_id}"
+
+
+def _redis_for_state():
+    if not os.environ.get("CITY_REDIS_URL", "").strip():
+        return None
+    try:
+        from . import queue_rq
+
+        return queue_rq.get_redis()
+    except Exception:
+        return None
+
+
+def _save_preprocess_entry(file_id: str, entry: dict) -> None:
+    _preprocess_registry[file_id] = entry
+    client = _redis_for_state()
+    if client is None:
+        return
+    try:
+        client.setex(_preprocess_state_key(file_id), _PREPROCESS_REDIS_TTL, json.dumps(entry, ensure_ascii=False))
+    except Exception:
+        pass  # Redis 暂时不可用时仍保留进程内副本，不阻断预览
+
+
+def _load_preprocess_entry(file_id: str) -> Optional[dict]:
+    entry = _preprocess_registry.get(file_id)
+    if entry:
+        return entry
+    client = _redis_for_state()
+    if client is None:
+        return None
+    try:
+        raw = client.get(_preprocess_state_key(file_id))
+        if not raw:
+            return None
+        if isinstance(raw, bytes):
+            raw = raw.decode("utf-8")
+        entry = json.loads(raw)
+        if isinstance(entry, dict):
+            _preprocess_registry[file_id] = entry
+            return entry
+    except Exception:
+        return None
+    return None
 
 
 def _pdf_render_handler(params: dict, progress) -> dict:
-    """后台任务处理器：PDF 逐页渲染缩略图。params={'paths': [pdf路径, ...]}。"""
+    """后台任务处理器：PDF 逐页渲染缩略图。params={'paths': [pdf路径, ...]}。
+
+    多实例部署下源文件可能只在对象存储里：执行前按需拉回本地，完成后镜像产物。
+    """
+    upload_root = params.get("upload_root") or str(UPLOAD_ROOT)
     results: list[dict] = []
     for path in params.get("paths", []):
         p = Path(path)
+        objstore.ensure_path(p, upload_root)
         pages = render_pdf_pages(str(p), str(p.parent / "pdf_pages"), progress=progress)
         results.append({
             "filename": p.name,
@@ -90,6 +147,8 @@ def _pdf_render_handler(params: dict, progress) -> dict:
                 for pg in pages
             ],
         })
+    for parent in {Path(raw).parent for raw in params.get("paths", [])}:
+        objstore.mirror_tree(parent, upload_root)
     return {"files": results, "total_pages": sum(r["page_count"] for r in results)}
 
 
@@ -132,6 +191,9 @@ def _ocr_parse_handler(params: dict, progress) -> dict:
     paths = params.get("paths", [])
     upload_root = params.get("upload_root") or str(UPLOAD_ROOT)
     display_names = params.get("display_names") or {}
+    # 多实例部署：worker 容器本地不一定有上传原件，按需从对象存储拉回
+    for raw_path in paths:
+        objstore.ensure_path(Path(raw_path), upload_root)
     vision_ready = layout_available()
 
     def shown_name(p: Path) -> str:
@@ -288,6 +350,9 @@ def _ocr_parse_handler(params: dict, progress) -> dict:
             })
 
     results.extend(failures)
+    # 产物（页面图/预处理图等）镜像到对象存储，供其他 API 实例读取与下载
+    for parent in {Path(raw).parent for raw in paths}:
+        objstore.mirror_tree(parent, upload_root)
     return {
         "files": results,
         "total_blocks": sum(r.get("block_count", 0) for r in results),
@@ -355,6 +420,17 @@ def _group_task_files(files: list[dict], correction_map: dict) -> list[dict]:
     return documents
 
 
+def register_task_handlers() -> None:
+    """注册后台任务处理器。
+
+    独立 worker 进程（``python -m server.worker``）导入本模块后调用同一个函数，
+    保证 API 进程与 worker 进程看到同一份任务类型表；放在 lifespan 外，避免
+    worker 启动 HTTP 服务才能注册。
+    """
+    tasks.register_handler("pdf_render", _pdf_render_handler)
+    tasks.register_handler("ocr_parse", _ocr_parse_handler)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_users()
@@ -363,8 +439,7 @@ async def lifespan(_: FastAPI):
     # 天然做到用例之间互不串味；生产重启时清空也符合预期。
     ratelimit.reset()
     store.backfill_from_upload_root(UPLOAD_ROOT)
-    tasks.register_handler("pdf_render", _pdf_render_handler)
-    tasks.register_handler("ocr_parse", _ocr_parse_handler)
+    register_task_handlers()
     tasks.recover_on_startup()
     # 本地模型服务托管：没在跑就后台拉起 ollama serve，让助手「打开就能用」。
     # non-blocking——模型首次加载可能十几秒，不能拖慢平台启动；助手就绪状态
@@ -942,6 +1017,9 @@ async def export(files: Annotated[list[UploadFile], File(...)], _: Annotated[dic
     completeness = get_service().check_completeness(results)
     lifecycle = get_service().lifecycle_summary(results, completeness)
     export_info = create_export_zip(results, UPLOAD_ROOT, completeness=completeness, lifecycle=lifecycle)
+    # 镜像到对象存储（单机/未配置时为 no-op），供下载端点或其它实例读取
+    objstore.mirror_file(export_info["zip_path"], UPLOAD_ROOT)
+    objstore.mirror_tree(export_info["job_dir"], UPLOAD_ROOT)
     return FileResponse(
         export_info["zip_path"],
         media_type="application/zip",
@@ -1005,6 +1083,8 @@ async def classify_and_export(
     completeness = get_service().check_completeness(results)
     lifecycle = get_service().lifecycle_summary(results, completeness)
     export_info = create_export_zip(results, UPLOAD_ROOT, completeness=completeness, lifecycle=lifecycle)
+    objstore.mirror_file(export_info["zip_path"], UPLOAD_ROOT)
+    objstore.mirror_tree(export_info["job_dir"], UPLOAD_ROOT)
     display_no = store.record_job(export_info["job_id"], user["username"], results, export_info["zip_path"])
     return {
         "job_id": export_info["job_id"],
@@ -1033,11 +1113,17 @@ def save_corrections(
     safe_job_id = sanitize_path_part(job_id)
     _require_job_access(safe_job_id, user)
     manifest_path = UPLOAD_ROOT / safe_job_id / "manifest.json"
+    # 多实例部署：manifest 与原件可能只存在于对象存储（任务由另一实例/worker 生成）
+    objstore.ensure_path(manifest_path, UPLOAD_ROOT)
     if not manifest_path.exists():
         raise HTTPException(status_code=404, detail="未找到该任务的 manifest.json")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     original_results = list(manifest.get("results", []))
+    for original in original_results:
+        source_path = original.get("source_path")
+        if source_path:
+            objstore.ensure_path(source_path, UPLOAD_ROOT)
     corrections_by_filename = {item.filename: item for item in payload.results}
     correction_rows = []
     merged_results = []
@@ -1082,6 +1168,8 @@ def save_corrections(
     export_info = create_export_zip(
         merged_results, UPLOAD_ROOT, correction_rows, completeness, lifecycle, job_id=safe_job_id
     )
+    objstore.mirror_file(export_info["zip_path"], UPLOAD_ROOT)
+    objstore.mirror_tree(export_info["job_dir"], UPLOAD_ROOT)
     appended_count = append_labeled_samples(
         get_service().cfg.labeled_samples_path,
         [row for row in merged_results if row.get("filename") in corrections_by_filename],
@@ -1145,6 +1233,7 @@ def download(
     _require_job_access(job_id, user)
     safe_job_id = sanitize_path_part(job_id)
     zip_path = UPLOAD_ROOT / f"{safe_job_id}_classified.zip"
+    objstore.ensure_path(zip_path, UPLOAD_ROOT)
     if not zip_path.exists():
         raise HTTPException(status_code=404, detail="未找到该任务的 ZIP 文件")
     return FileResponse(
@@ -1170,6 +1259,8 @@ def package_job_by_format(
     user = get_current_user(request, authorization=authorization, token=token)
     _require_job_access(job_id, user)
     safe_job_id = sanitize_path_part(job_id)
+    # 多实例：本地没有该任务目录时从对象存储整目录拉回
+    objstore.ensure_dir(UPLOAD_ROOT / safe_job_id, UPLOAD_ROOT)
     files, notes = file_packager.files_from_job(UPLOAD_ROOT / safe_job_id, UPLOAD_ROOT)
     if not files:
         raise HTTPException(
@@ -1216,11 +1307,14 @@ async def preprocess_preview(
         out_dir = path.parent / "preprocessed"
         result = await run_in_threadpool(preprocess_image, str(path), str(out_dir))
         file_id = uuid.uuid4().hex
-        _preprocess_registry[file_id] = {
+        _save_preprocess_entry(file_id, {
             "original": str(path),
             "processed": result.get("processed_image"),
             "owner": user["username"],
-        }
+        })
+        # 预处理产物（原图已在上传时镜像）同步写入对象存储，供其他实例读取
+        if result.get("processed_image"):
+            objstore.mirror_file(result["processed_image"], UPLOAD_ROOT)
         results.append({
             "filename": path.name,
             "is_image": True,
@@ -1253,12 +1347,15 @@ def preprocess_file(
     # get_current_user 需要 request（首次改密白名单按 request.url.path 判定）。
     # 这里不是 FastAPI 依赖注入，必须显式传入，否则每个 <img> 缩略图都会 500。
     user = get_current_user(request, authorization=authorization, token=token)
-    entry = _preprocess_registry.get(file_id)
+    entry = _load_preprocess_entry(file_id)
     if not entry:
         raise HTTPException(status_code=404, detail="未找到该预处理文件")
     if entry["owner"] != user["username"] and user["role"] not in {"admin", "reviewer"}:
         raise HTTPException(status_code=403, detail="无权访问该文件")
     target = entry["processed"] if kind == "processed" else entry["original"]
+    if target:
+        # 多实例：请求可能落到没有本地缓存的实例，按需从对象存储拉回
+        objstore.ensure_path(target, UPLOAD_ROOT)
     if not target or not Path(target).exists():
         raise HTTPException(status_code=404, detail="文件不存在")
     suffix = Path(target).suffix.lower().lstrip(".")
@@ -1272,11 +1369,24 @@ def preprocess_file(
 @app.post("/api/tasks/{task_type}")
 async def submit_async_task(
     task_type: str,
+    request: Request,
     files: Annotated[list[UploadFile], File(...)],
     user: Annotated[dict, Depends(get_current_user)],
     _rl: Annotated[None, Depends(rate_limit("ocr_task"))] = None,
 ):
-    """提交后台任务（上传文件 → 入队），立即返回 task_id。"""
+    """提交后台任务（上传文件 → 入队），立即返回 task_id。
+
+    多人在线相关：``Idempotency-Key`` 头可避免网络重试/连点重复建任务（同一用户
+    同键返回同一 task_id）；每用户并发/每日配额与全局限流超限返回 429 + Retry-After。
+    """
+    # 先做只读配额预检，避免配额已满还把上传文件写进磁盘（临时文件会堆积）。
+    idempotency_key = request.headers.get("Idempotency-Key", "")
+    try:
+        tasks.ensure_user_quota(user["username"], idempotency_key=idempotency_key)
+    except tasks.QuotaExceeded as exc:
+        raise HTTPException(
+            status_code=429, detail=str(exc), headers={"Retry-After": str(exc.retry_after)}
+        )
     display_names: dict[str, str] = {}
     paths = await save_uploads(files, display_names=display_names)
     try:
@@ -1288,7 +1398,14 @@ async def submit_async_task(
                 "upload_root": str(UPLOAD_ROOT),
                 "display_names": display_names,
             },
+            idempotency_key=idempotency_key,
         )
+    except tasks.QuotaExceeded as exc:
+        raise HTTPException(
+            status_code=429, detail=str(exc), headers={"Retry-After": str(exc.retry_after)}
+        )
+    except tasks.QueueUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     return {"task_id": task_id, "status_url": f"/api/tasks/{task_id}"}
@@ -1358,6 +1475,9 @@ def get_task_page_image(
             if candidate.name == source:
                 path = candidate.resolve()
                 break
+    if path is not None and path.is_relative_to(root):
+        # 多实例：页面图由 worker 实例生成并镜像到对象存储，本实例按需拉回
+        objstore.ensure_path(path, UPLOAD_ROOT)
     if path is None or not path.is_relative_to(root) or not path.exists():
         raise HTTPException(status_code=404, detail="页面图不存在")
     return FileResponse(path)
@@ -1372,6 +1492,8 @@ def retry_async_task(task_id: str, user: Annotated[dict, Depends(get_current_use
         raise HTTPException(status_code=404, detail="未找到该任务")
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    except tasks.QueueUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
 
 
 @app.post("/api/tasks/{task_id}/corrections")
@@ -2204,6 +2326,7 @@ def export_task_artifacts(
         rel = str(file_.get("page_image") or "")
         if rel:
             page_path = (Path(UPLOAD_ROOT) / rel).resolve()
+            objstore.ensure_path(page_path, UPLOAD_ROOT)
             if page_path.exists():
                 image_path_map[str(file_.get("filename", ""))] = str(page_path)
     UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
@@ -2307,6 +2430,17 @@ async def save_uploads(
     except Exception:
         shutil.rmtree(upload_dir, ignore_errors=True)
         raise
+    # 多实例部署：上传原件同步写入对象存储（MinIO/S3），worker/其它 API 实例按需拉取。
+    # 未配置对象存储（单机模式）时 enabled()=False，这里是空操作。
+    if objstore.enabled():
+        try:
+            for path in paths:
+                objstore.fput(path, UPLOAD_ROOT)
+        except Exception as exc:
+            shutil.rmtree(upload_dir, ignore_errors=True)
+            raise HTTPException(
+                status_code=503, detail="对象存储暂不可用，上传失败，请稍后重试"
+            ) from exc
     return paths
 
 

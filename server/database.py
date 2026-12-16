@@ -1,13 +1,31 @@
-"""SQLite 数据库连接与建表：用户、任务、任务明细、应用元信息。"""
+"""数据库连接与建表：用户、任务、任务明细、应用元信息。
+
+## 双后端（SQLite 默认 / PostgreSQL 可选）
+
+- 未设置 ``CITY_DATABASE_URL``：使用 ``CITY_DB_PATH`` 指向的 SQLite 文件，
+  保持「下载即用、不依赖外部服务」的单机体验（也在单测里使用）。
+- ``CITY_DATABASE_URL=postgresql://...``：使用 PostgreSQL + 连接池
+  （psycopg3 + ``psycopg_pool.ConnectionPool``），面向多实例部署。
+
+业务 SQL 仍按 SQLite 风格书写（``?`` 占位符、``INSERT OR IGNORE/REPLACE`` 等），
+由 ``_PgConn`` 在执行前翻译成 PostgreSQL 语法；SQLite 分支直接返回原生连接，
+不改变任何既有行为。连接池大小由 ``CITY_DB_POOL_MIN_SIZE`` /
+``CITY_DB_POOL_MAX_SIZE`` 控制。
+"""
 
 from __future__ import annotations
 
+import os
+import re
 import sqlite3
+import threading
 from datetime import datetime
 from pathlib import Path
+from typing import Any, Iterable, Optional
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DB_PATH = PROJECT_ROOT / "server" / "data.db"
+# 容器/多人在线部署可用 CITY_DB_PATH 把数据库放到挂载卷（默认保持单机路径不变）。
+DB_PATH = Path(os.environ.get("CITY_DB_PATH", "").strip() or (PROJECT_ROOT / "server" / "data.db"))
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -236,8 +254,325 @@ CREATE INDEX IF NOT EXISTS idx_auth_events_user ON auth_events (username, at);
 """
 
 
-def get_conn() -> sqlite3.Connection:
-    """建立连接并应用 PRAGMA。
+# ---------------------------------------------------------------------------
+# PostgreSQL 适配层（psycopg3 + 连接池）
+# ---------------------------------------------------------------------------
+# 业务 SQL 按 SQLite 习惯书写；这里做最小必要翻译，而不是要求每个调用点写两份 SQL。
+# 只覆盖代码里实际出现的方言差异，遇到新写法时在单测 tests/test_pg_dialect.py 里补用例。
+
+# INSERT OR REPLACE 需要冲突键；job_items 的唯一键是 (job_id, filename)。
+_PG_CONFLICT_KEYS: dict[str, tuple[str, ...]] = {
+    "job_items": ("job_id", "filename"),
+}
+
+_PG_TABLE_INFO_RE = re.compile(
+    r"(?is)^\s*PRAGMA\s+table_info\s*\(\s*([A-Za-z_][\w]*)\s*\)\s*;?\s*$"
+)
+
+
+def database_url() -> str:
+    """PostgreSQL 连接串；为空表示使用 SQLite。"""
+    return os.environ.get("CITY_DATABASE_URL", "").strip()
+
+
+def db_backend() -> str:
+    url = database_url().lower()
+    if url.startswith("postgres://") or url.startswith("postgresql://"):
+        return "postgres"
+    return "sqlite"
+
+
+def _qmark_to_pyformat(sql: str) -> str:
+    """把字符串/标识符之外的 ``?`` 换成 ``%s``，并把字面 ``%`` 转义为 ``%%``。"""
+    out: list[str] = []
+    i = 0
+    n = len(sql)
+    quote = ""
+    while i < n:
+        ch = sql[i]
+        if quote:
+            out.append(ch)
+            if ch == quote:
+                if i + 1 < n and sql[i + 1] == quote:
+                    out.append(sql[i + 1])
+                    i += 2
+                    continue
+                quote = ""
+            i += 1
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "?":
+            out.append("%s")
+            i += 1
+            continue
+        if ch == "%":
+            out.append("%%")
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _split_sql_statements(script: str) -> list[str]:
+    """按分号拆分 SQL 脚本（忽略引号与 ``--`` 行注释内的分号）。"""
+    stmts: list[str] = []
+    buf: list[str] = []
+    i = 0
+    n = len(script)
+    quote = ""
+    in_line_comment = False
+    while i < n:
+        ch = script[i]
+        if in_line_comment:
+            buf.append(ch)
+            if ch == "\n":
+                in_line_comment = False
+            i += 1
+            continue
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                if i + 1 < n and script[i + 1] == quote:
+                    buf.append(script[i + 1])
+                    i += 2
+                    continue
+                quote = ""
+            i += 1
+            continue
+        if ch == "-" and i + 1 < n and script[i + 1] == "-":
+            in_line_comment = True
+            buf.append(ch)
+            i += 1
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            buf.append(ch)
+            i += 1
+            continue
+        if ch == ";":
+            stmt = "".join(buf).strip()
+            buf = []
+            if stmt and re.sub(r"--[^\n]*", "", stmt).strip():
+                stmts.append(stmt)
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    tail = "".join(buf).strip()
+    if tail and re.sub(r"--[^\n]*", "", tail).strip():
+        stmts.append(tail)
+    return stmts
+
+
+def pg_translate_sql(sql: str) -> str:
+    """SQLite 风格 SQL → PostgreSQL 可执行 SQL（仅覆盖本仓库实际用到的方言差异）。"""
+    text = str(sql)
+    m = _PG_TABLE_INFO_RE.match(text)
+    if m:
+        table = m.group(1).replace("'", "''")
+        return (
+            "SELECT column_name AS name, data_type AS type FROM information_schema.columns "
+            f"WHERE table_schema = current_schema() AND table_name = '{table}' "
+            "ORDER BY ordinal_position"
+        )
+    # SQLite 的 BEGIN IMMEDIATE 在 PG 里没有对应语法；事务由连接/语句控制。
+    text = re.sub(r"(?i)\bBEGIN\s+IMMEDIATE\b", "BEGIN", text)
+    # SQLite 的标量 MAX(a, b) 在 PG 里是 GREATEST(a, b)（聚合 MAX(x) 不受影响）。
+    text = re.sub(r"(?i)\bMAX\s*\(\s*([^(),]+?)\s*,\s*([^(),]+?)\s*\)", r"GREATEST(\1, \2)", text)
+
+    is_ignore = bool(re.match(r"(?is)^\s*INSERT\s+OR\s+IGNORE\s+INTO\b", text))
+    if is_ignore:
+        text = re.sub(r"(?is)^\s*INSERT\s+OR\s+IGNORE\s+INTO\b", "INSERT INTO", text, count=1)
+
+    replace_clause = ""
+    m = re.match(r"(?is)^\s*INSERT\s+OR\s+REPLACE\s+INTO\s+([A-Za-z_][\w]*)\s*\(([^)]*)\)", text)
+    if m:
+        table = m.group(1)
+        cols = [c.strip().strip('"') for c in m.group(2).split(",") if c.strip()]
+        keys = _PG_CONFLICT_KEYS.get(table) or tuple(cols[:1])
+        text = re.sub(r"(?is)^\s*INSERT\s+OR\s+REPLACE\s+INTO\b", "INSERT INTO", text, count=1)
+        updates = ", ".join(f"{col} = EXCLUDED.{col}" for col in cols if col not in keys)
+        replace_clause = f" ON CONFLICT ({', '.join(keys)})"
+        replace_clause += f" DO UPDATE SET {updates}" if updates else " DO NOTHING"
+
+    text = _qmark_to_pyformat(text)
+    if is_ignore and "ON CONFLICT" not in text.upper():
+        text = text.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+    if replace_clause:
+        text = text.rstrip().rstrip(";") + replace_clause
+    return text
+
+
+def pg_prepare_schema(script: str) -> list[str]:
+    """把 SQLite 建表脚本转换为 PostgreSQL 语句列表（仅用于初始化 DDL）。"""
+    text = re.sub(
+        r"(?i)\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b", "BIGSERIAL PRIMARY KEY", script
+    )
+    text = re.sub(r"(?i)\bBLOB\b", "BYTEA", text)
+    return _split_sql_statements(text)
+
+
+_PG_POOL: Any = None
+_PG_POOL_DSN = ""
+_PG_POOL_LOCK = threading.Lock()
+
+
+def _pg_env_int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.environ.get(name, str(default))))
+    except (TypeError, ValueError):
+        return default
+
+
+def _get_pg_pool():
+    """懒初始化 PostgreSQL 连接池；进程退出前由操作系统/容器回收。"""
+    global _PG_POOL, _PG_POOL_DSN
+    dsn = database_url()
+    if not dsn:
+        raise RuntimeError("CITY_DATABASE_URL 未配置")
+    with _PG_POOL_LOCK:
+        if _PG_POOL is None or _PG_POOL_DSN != dsn:
+            if _PG_POOL is not None:
+                try:
+                    _PG_POOL.close()
+                except Exception:
+                    pass
+            from psycopg.rows import dict_row
+            from psycopg_pool import ConnectionPool
+
+            pool = ConnectionPool(
+                dsn,
+                min_size=_pg_env_int("CITY_DB_POOL_MIN_SIZE", 1),
+                max_size=max(1, _pg_env_int("CITY_DB_POOL_MAX_SIZE", 10)),
+                kwargs={"row_factory": dict_row},
+                open=True,
+            )
+            pool.wait(timeout=float(os.environ.get("CITY_DB_POOL_TIMEOUT", "10")))
+            _PG_POOL = pool
+            _PG_POOL_DSN = dsn
+        return _PG_POOL
+
+
+class _PgCursor:
+    def __init__(self, cursor: Any) -> None:
+        self._cursor = cursor
+
+    @property
+    def rowcount(self) -> int:
+        return self._cursor.rowcount
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    def __iter__(self):
+        return iter(self._cursor)
+
+    def __getattr__(self, name: str):
+        return getattr(self._cursor, name)
+
+
+class _PgConn:
+    """连接池连接的薄封装：提供与 sqlite3.Connection 相近的 execute/executemany 接口。
+
+    - 每次 ``execute`` 前把 SQLite 方言翻译为 PostgreSQL 语法；
+    - 作为上下文管理器退出时提交/回滚并把连接归还连接池；
+    - 显式 ``close()`` 同样归还连接（重复调用安全）。
+    """
+
+    def __init__(self, pool: Any, conn: Any) -> None:
+        self._pool = pool
+        self._conn = conn
+        self._closed = False
+        self._isolation_level: Optional[str] = None
+
+    @property
+    def isolation_level(self) -> Optional[str]:
+        return self._isolation_level
+
+    @isolation_level.setter
+    def isolation_level(self, value: Optional[str]) -> None:
+        self._isolation_level = value
+        # sqlite3 的 isolation_level=None 等价于 autocommit；业务里用它配合显式 BEGIN。
+        self._conn.autocommit = value is None
+
+    def execute(self, sql: str, params: Iterable[Any] | None = None):
+        cur = self._conn.cursor()
+        translated = pg_translate_sql(sql)
+        if params is None or (isinstance(params, (tuple, list)) and len(params) == 0):
+            cur.execute(translated)
+        else:
+            cur.execute(translated, params)
+        return _PgCursor(cur)
+
+    def executemany(self, sql: str, seq_of_params: Iterable[Iterable[Any]]):
+        cur = self._conn.cursor()
+        seq = list(seq_of_params)
+        if seq:
+            cur.executemany(pg_translate_sql(sql), seq)
+        return _PgCursor(cur)
+
+    def executescript(self, script: str):
+        for stmt in pg_prepare_schema(script):
+            self._conn.execute(pg_translate_sql(stmt))
+        return None
+
+    def commit(self) -> None:
+        if not self._conn.autocommit:
+            self._conn.commit()
+
+    def rollback(self) -> None:
+        if not self._conn.autocommit:
+            self._conn.rollback()
+            return
+        try:
+            if self._conn.info.transaction_status != 0:  # IDLE
+                self._conn.execute("ROLLBACK")
+        except Exception:
+            pass
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            if self._conn.autocommit and self._conn.info.transaction_status != 0:
+                self._conn.execute("ROLLBACK")
+            elif not self._conn.autocommit and self._conn.info.transaction_status != 0:
+                self._conn.rollback()
+        except Exception:
+            pass
+        try:
+            self._pool.putconn(self._conn)
+        except Exception:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+
+    def __enter__(self) -> "_PgConn":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        try:
+            if exc_type is None:
+                self.commit()
+            else:
+                self.rollback()
+        finally:
+            self.close()
+        return False
+
+
+def _get_sqlite_conn() -> sqlite3.Connection:
+    """建立 SQLite 连接并应用 PRAGMA。
 
     多人共用一台服务器时，写锁竞争是首要故障源：
     - ``journal_mode=WAL``：读不阻塞写、写不阻塞读（默认的 delete 模式会整库互斥）；
@@ -256,6 +591,15 @@ def get_conn() -> sqlite3.Connection:
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA synchronous = NORMAL")
     return conn
+
+
+def get_conn() -> Any:
+    """返回数据库连接：SQLite 原生连接，或 PostgreSQL 连接池包装（``_PgConn``）。"""
+    if db_backend() == "postgres":
+        pool = _get_pg_pool()
+        conn = pool.getconn(timeout=float(os.environ.get("CITY_DB_POOL_TIMEOUT", "10")))
+        return _PgConn(pool, conn)
+    return _get_sqlite_conn()
 
 
 def init_db() -> None:
@@ -338,6 +682,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
         # （不含此列），再在这里 ALTER；写进 _SCHEMA 会让新库有列、老库反而漏掉。
         "async_tasks": {
             "stage": "TEXT NOT NULL DEFAULT ''",
+            # 多人在线（DB 抢占队列）：幂等键、重试预算、worker 租约。
+            "idempotency_key": "TEXT NOT NULL DEFAULT ''",
+            "attempts": "INTEGER NOT NULL DEFAULT 0",
+            "max_attempts": "INTEGER NOT NULL DEFAULT 3",
+            "worker_id": "TEXT NOT NULL DEFAULT ''",
+            "lease_expires_at": "TEXT NOT NULL DEFAULT ''",
         },
         # 展示用批次编号（YYYYMMDD-NNN）。与主键 job_id 彻底分离：
         # job_id 仍是目录名 / ZIP 名 / URL 段 / 外键，一个字符都不改。
@@ -356,6 +706,18 @@ def _migrate(conn: sqlite3.Connection) -> None:
     # 不设 UNIQUE：老库可能存在同一手机号的历史账号（删号后重建），
     # 串行查「最新一条」比升级时因唯一冲突启动失败更稳。
     conn.execute("CREATE INDEX IF NOT EXISTS idx_users_phone ON users (phone_hash)")
+
+    # 幂等键：仅对非空键唯一（部分索引），旧任务/未带键的提交不受影响。
+    # 唯一索引放 _migrate 而不是 _SCHEMA：老库要先 ALTER 出 idempotency_key 列。
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_async_tasks_idem "
+        "ON async_tasks (owner, idempotency_key) WHERE idempotency_key != ''"
+    )
+    # worker 认领时按 status + created_at 取最早一条。
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_async_tasks_status_created "
+        "ON async_tasks (status, created_at)"
+    )
 
     # 展示编号的当日序号表。用「一行一天 + 原子自增」而不是 SELECT MAX(jobs)，
     # 后者在并发上传时会取到同一个号；ON CONFLICT ... RETURNING 由 SQLite 保证原子。

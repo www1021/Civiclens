@@ -132,13 +132,16 @@ def init_users() -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with get_conn() as conn:
         for username, password, role in DEFAULT_USERS:
-            exists = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
-            if not exists:
-                salt = secrets.token_hex(16)
-                conn.execute(
-                    "INSERT INTO users (username, password_hash, salt, role, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (username, _hash_password(password, salt), salt, role, now),
-                )
+            # 直接 INSERT OR IGNORE，不做「先查后插」：多实例同时启动时两个进程都可能
+            # 查到不存在，并发插入会有一个撞唯一键导致启动失败（compose 双 API 实测过）。
+            # SQLite 与 PostgreSQL 方言层都把它翻成 ON CONFLICT DO NOTHING，天然幂等。
+            salt = secrets.token_hex(16)
+            conn.execute(
+                "INSERT OR IGNORE INTO users"
+                " (username, password_hash, salt, role, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (username, _hash_password(password, salt), salt, role, now),
+            )
 
 
 def verify_login(identifier: str, password: str, ip: str = "") -> dict:
