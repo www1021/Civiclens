@@ -565,6 +565,39 @@ ZIP 内是按 `01_Word 文档` / `02_PPT 演示` / `03_Excel 表格` / `04_PDF �
 - `extracted_amount`、`extracted_date`、`evidence_text`、`hit_keywords`
 - `risk_score`、`risk_level`、`risk_factors`、`action_suggestion`
 
+## 多人在线部署（团队版）
+
+默认一键启动（`bash start.sh`）是**单机单进程**形态（进程内队列 / SQLite / 本地目录）。
+面向「没有 GPU、几百人同时在线、公网访问」的部署，仓库提供了一套完整多实例方案，不改变本地体验：
+
+- **Nginx 反代 + 多实例 + 限流**：`api-1` / `api-2` 两个 API 实例接入 Nginx（`least_conn`、keepalive、
+  单实例故障自动切换、按 IP 限流 30r/s、SSE 不缓冲）；应用层限流改用 **Redis 有序集合 + Lua**
+  按「账号 + 端点」分桶，多实例共享计数（Redis 不可用时短熔断降级到进程内限流）。
+- **外置队列 Redis/RQ + 多 worker**：`CITY_TASK_QUEUE=rq` 时提交写库后投递到 Redis 队列（RQ），
+  独立 `server.rq_worker` 进程多并发消费；保留幂等键、原子认领、失败重试（RQ Retry）、
+  租约回收、每用户并发/每日配额与全局排队深度，队列不可用返回 503 不假装成功。
+- **PostgreSQL + 连接池**：设置 `CITY_DATABASE_URL=postgresql://...` 即切换到 psycopg3 + ConnectionPool；
+  业务 SQL 保持 SQLite 写法，适配层自动翻译占位符/冲突语句/DDL；未配置时仍用 SQLite 单机运行。
+- **对象存储（S3 兼容）**：设置 `CITY_S3_ENDPOINT` 后，上传原件、页面图、导出 ZIP 全部镜像到对象存储（compose 用 SeaweedFS S3 网关）；
+  API/worker 实例只挂独立本地缓存卷，缺失文件按 key 从对象存储拉回；未配置时为本地路径模式。
+- **独立推理服务**：无 GPU 时生成走云端 OpenAI 兼容 API（DashScope / DeepSeek，重试 + 退避），
+  向量化走 compose 内 Ollama（`bge-m3`，`OLLAMA_NUM_PARALLEL=4`）；有 GPU 时可用
+  `--profile gpu` 起 vLLM 独立推理服务（连续批处理，`CITY_LLM_PROVIDER=vllm`）；
+  进程内用 `CITY_LLM_MAX_CONCURRENCY` / `CITY_EMBED_MAX_CONCURRENCY` 信号量限制并发。
+- **容器化**：`Dockerfile` + `docker-compose.yml`（postgres / redis / s3 / ollama / api-1 / api-2 /
+  worker-1 / worker-2 / nginx，可选 inference），环境变量模板见 `.env.example`。
+
+快速开始：
+
+```bash
+cp .env.example .env    # 填 CITY_LLM_PROVIDER / CITY_LLM_API_KEY，改掉数据库/S3/手机号密钥
+docker compose up -d --build
+docker compose exec ollama ollama pull bge-m3
+```
+
+架构、环境变量、请求路径、测试与未验证边界（含「公网只用脱敏样例，真实材料走内网私有化部署」）见
+[`docs/多人在线部署.md`](docs/多人在线部署.md)。
+
 ## 数据来源
 
 当前内置**匿名样本数据集**（`data/gd_demo_public/`），用于演示与回归测试——
