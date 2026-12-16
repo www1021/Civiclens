@@ -26,6 +26,18 @@ from . import database, tasks
 logger = logging.getLogger("civiclens.rq_worker")
 
 
+def _prepare_database() -> None:
+    """初始化表结构，并释放父进程的 PG 连接池。
+
+    ``init_db()`` 会创建 PostgreSQL 连接池；Linux 下子进程通过 fork 继承父进程内存，
+    若不先释放，多个子进程会共享同一批数据库 socket，并发执行时出现
+    ``ProgrammingError: the last operation didn't produce records``（实测 24 并发偶发 1 例）。
+    释放后子进程各自懒建连接池。
+    """
+    database.init_db()
+    database.reset_pg_pool()
+
+
 def _worker_main(index: int, burst: bool = False) -> int:
     """子进程入口：一个标准 RQ Worker（阻塞消费）。"""
     from rq import Queue, Worker
@@ -78,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
         logger.error("无法连接 Redis（CITY_REDIS_URL=%s）：%s", os.environ.get("CITY_REDIS_URL", ""), exc)
         return 2
 
-    database.init_db()
+    _prepare_database()
 
     if args.burst:
         return _worker_main(0, burst=True)

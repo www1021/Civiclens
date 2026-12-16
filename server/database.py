@@ -593,6 +593,24 @@ def _get_sqlite_conn() -> sqlite3.Connection:
     return conn
 
 
+def reset_pg_pool() -> None:
+    """关闭并清空进程内 PostgreSQL 连接池（SQLite 后端时为 no-op）。
+
+    必须在 fork 子进程**之前**调用：连接池里的 socket 会被子进程继承共享，
+    多个子进程同时使用同一连接会导致协议状态错乱（实测报错
+    ``ProgrammingError: the last operation didn't produce records``），
+    清空后每个子进程首次访问数据库时会各自新建连接池。
+    """
+    global _PG_POOL, _PG_POOL_DSN
+    with _PG_POOL_LOCK:
+        pool, _PG_POOL, _PG_POOL_DSN = _PG_POOL, None, ""
+    if pool is not None:
+        try:
+            pool.close()
+        except Exception:
+            pass
+
+
 def get_conn() -> Any:
     """返回数据库连接：SQLite 原生连接，或 PostgreSQL 连接池包装（``_PgConn``）。"""
     if db_backend() == "postgres":

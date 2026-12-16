@@ -155,5 +155,30 @@ class RqQueueTest(RqQueueTestBase):
         self.assertEqual(tasks.get_task(exhausted)["status"], tasks.STATUS_FAILED)
 
 
+class RqWorkerForkPoolTest(unittest.TestCase):
+    """fork 前必须释放 PG 连接池，否则子进程共享 socket 会协议错乱（实测过）。"""
+
+    def test_prepare_database_releases_pool_after_init(self):
+        import server.rq_worker as rq_worker
+
+        calls: list[str] = []
+        with mock.patch.object(database_module, "init_db", side_effect=lambda: calls.append("init")), \
+                mock.patch.object(database_module, "reset_pg_pool", side_effect=lambda: calls.append("reset")):
+            rq_worker._prepare_database()
+        self.assertEqual(calls, ["init", "reset"])
+
+    def test_reset_pg_pool_closes_and_clears_global(self):
+        fake_pool = mock.Mock()
+        with mock.patch.object(database_module, "_PG_POOL", fake_pool), \
+                mock.patch.object(database_module, "_PG_POOL_DSN", "postgresql://x"):
+            database_module.reset_pg_pool()
+            self.assertIsNone(database_module._PG_POOL)
+            self.assertEqual(database_module._PG_POOL_DSN, "")
+            fake_pool.close.assert_called_once()
+            # 再次调用幂等（没有池时不报错）
+            database_module.reset_pg_pool()
+            fake_pool.close.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
